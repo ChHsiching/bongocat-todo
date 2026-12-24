@@ -243,7 +243,16 @@
         "addChildTodoButton": "Nova subtarefa",
         "addChildTodoPlaceholder": "Escreva uma subtarefa…",
         "expandChildren": "Expandir subtarefas",
-        "collapseChildren": "Recolher subtarefas"
+        "collapseChildren": "Recolher subtarefas",
+        "sectionInProgress": "Em andamento",
+        "statusPending": "Não iniciada",
+        "statusInProgress": "Em andamento",
+        "statusCompleted": "Concluída",
+        "statusNextPending": "Não iniciada",
+        "statusNextInProgress": "Em andamento",
+        "statusNextCompleted": "Concluída",
+        "checkboxCycleHint": "Clique para alterar o status",
+        "checkboxHint": "Atual: {status}. Clique para alterar o status"
       }
     },
     "mail": {

@@ -2,19 +2,22 @@ import { nanoid } from 'nanoid'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+import { TODO_STATUS_NEXT } from '../utils/status'
 import { TODO_MAX_DEPTH, todoDepth } from '../utils/tree'
 
 export type TodoPriority = 'low' | 'medium' | 'high'
+export type TodoStatus = 'pending' | 'in-progress' | 'completed'
 
 export interface TodoChildDefaults {
   dueDate?: number
   priority?: TodoPriority
+  status?: TodoStatus
 }
 
 export interface Todo {
   id: string
   title: string
-  completed: boolean
+  status: TodoStatus
   priority: TodoPriority
   parentId?: string
   dueDate?: number
@@ -56,7 +59,7 @@ export const useTodoStore = defineStore('todo', () => {
     const todo: Todo = {
       id: nanoid(),
       title: trimmed,
-      completed: false,
+      status: 'pending',
       priority,
       createdAt: now,
       updatedAt: now,
@@ -90,10 +93,11 @@ export const useTodoStore = defineStore('todo', () => {
       return
 
     const dueDate = 'dueDate' in defaults ? defaults.dueDate : parent.dueDate
+    const status = defaults.status ?? 'pending'
     const todo: Todo = {
       id: nanoid(),
       title: trimmed,
-      completed: false,
+      status,
       priority: defaults.priority ?? parent.priority,
       parentId: parent.id,
       createdAt: now,
@@ -108,7 +112,7 @@ export const useTodoStore = defineStore('todo', () => {
     return todo
   }
 
-  const updateTodo = (id: string, patch: Partial<Pick<Todo, 'title' | 'completed' | 'priority' | 'dueDate'>>, now: number = Date.now()) => {
+  const updateTodo = (id: string, patch: Partial<Pick<Todo, 'title' | 'status' | 'priority' | 'dueDate'>>, now: number = Date.now()) => {
     const todo = todos.value.find(item => item.id === id)
 
     if (!todo) {
@@ -125,7 +129,7 @@ export const useTodoStore = defineStore('todo', () => {
       return
     }
 
-    todo.completed = !todo.completed
+    todo.status = TODO_STATUS_NEXT[todo.status]
     todo.updatedAt = now
   }
 

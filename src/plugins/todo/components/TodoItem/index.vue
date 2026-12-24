@@ -25,6 +25,27 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+const statusLabel = computed(() => {
+  switch (todo.status) {
+    case 'in-progress':
+      return t('plugins.todo.labels.statusInProgress')
+    case 'completed':
+      return t('plugins.todo.labels.statusCompleted')
+    case 'pending':
+    default:
+      return t('plugins.todo.labels.statusPending')
+  }
+})
+
+const checkboxHint = computed(() => {
+  const next = {
+    'pending': 'statusInProgress',
+    'in-progress': 'statusCompleted',
+    'completed': 'statusPending',
+  }[todo.status]
+  return t('plugins.todo.labels.checkboxHint', { status: t(`plugins.todo.labels.${next}`) })
+})
+
 const priorityLabel = computed(() => {
   switch (todo.priority) {
     case 'high':
@@ -98,7 +119,7 @@ function startOfDay(ts: number): number {
 <template>
   <div
     class="todo-item"
-    :class="{ done: todo.completed }"
+    :class="todo.status"
   >
     <button
       v-if="canExpand"
@@ -127,10 +148,18 @@ function startOfDay(ts: number): number {
       </svg>
     </button>
     <div
+      :aria-description="checkboxHint"
+      :aria-label="`${statusLabel}: ${todo.title}`"
       class="checkbox-wrap"
+      :data-status="todo.status"
+      role="button"
+      tabindex="0"
+      :title="`${statusLabel} · ${t('plugins.todo.labels.checkboxCycleHint')}`"
       @click="emit('toggle', todo.id)"
+      @keydown.enter.prevent="emit('toggle', todo.id)"
+      @keydown.space.prevent="emit('toggle', todo.id)"
     >
-      <HandCheckbox :checked="todo.completed" />
+      <HandCheckbox :status="todo.status" />
     </div>
 
     <div class="todo-main">
@@ -144,9 +173,9 @@ function startOfDay(ts: number): number {
           :class="todo.priority"
         >
           <InkDot
-            :clickable="!todo.completed"
+            :clickable="todo.status !== 'completed'"
             :priority="todo.priority"
-            @click="!todo.completed && cyclePriority()"
+            @click="todo.status !== 'completed' && cyclePriority()"
           />
           {{ priorityLabel }}
         </span>
@@ -154,9 +183,9 @@ function startOfDay(ts: number): number {
         <span
           v-if="dueLabel"
           class="due"
-          :class="{ 'urgent': !todo.completed && isOverdue, 'due-soon': !todo.completed && isUrgent && !isOverdue }"
+          :class="{ 'urgent': todo.status !== 'completed' && isOverdue, 'due-soon': todo.status !== 'completed' && isUrgent && !isOverdue }"
         >
-          <HandClock :urgent="!todo.completed && isOverdue" />
+          <HandClock :urgent="todo.status !== 'completed' && isOverdue" />
           {{ dueLabel }}
         </span>
       </div>
@@ -258,10 +287,18 @@ function startOfDay(ts: number): number {
   color: var(--ink);
 }
 
-.todo-item.done .todo-title {
+.todo-item.completed .todo-title {
   color: var(--ink-faint);
   text-decoration: line-through;
   text-decoration-color: var(--ink-faint);
+}
+
+.todo-title {
+  transition: color 0.2s;
+}
+
+.todo-item.in-progress .todo-title {
+  color: var(--ink-soft);
 }
 
 .todo-meta {

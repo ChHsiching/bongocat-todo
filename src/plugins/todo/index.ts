@@ -15,7 +15,7 @@ import { startReminder } from './stores/reminder'
 export { useDeviceStore } from './stores/device'
 export { useReminderStore } from './stores/reminderStore'
 export { useTodoStore } from './stores/todo'
-export type { Todo, TodoPriority } from './stores/todo'
+export type { Todo, TodoPriority, TodoStatus } from './stores/todo'
 
 interface SetupTodoPluginArgs {
   todoStore: ReturnType<typeof useTodoStore>

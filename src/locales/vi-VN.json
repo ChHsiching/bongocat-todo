@@ -243,7 +243,16 @@
         "addChildTodoButton": "Việc con mới",
         "addChildTodoPlaceholder": "Viết một việc con…",
         "expandChildren": "Mở việc con",
-        "collapseChildren": "Thu gọn việc con"
+        "collapseChildren": "Thu gọn việc con",
+        "sectionInProgress": "Đang thực hiện",
+        "statusPending": "Chưa bắt đầu",
+        "statusInProgress": "Đang thực hiện",
+        "statusCompleted": "Đã hoàn thành",
+        "statusNextPending": "Chưa bắt đầu",
+        "statusNextInProgress": "Đang thực hiện",
+        "statusNextCompleted": "Đã hoàn thành",
+        "checkboxCycleHint": "Nhấn để đổi trạng thái",
+        "checkboxHint": "Hiện tại: {status}. Nhấn để đổi trạng thái"
       }
     },
     "mail": {

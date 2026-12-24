@@ -243,7 +243,16 @@
         "addChildTodoButton": "新增子待辦",
         "addChildTodoPlaceholder": "寫一條子待辦…",
         "expandChildren": "展開子待辦",
-        "collapseChildren": "摺疊子待辦"
+        "collapseChildren": "摺疊子待辦",
+        "sectionInProgress": "進行中",
+        "statusPending": "未開始",
+        "statusInProgress": "進行中",
+        "statusCompleted": "已完成",
+        "statusNextPending": "未開始",
+        "statusNextInProgress": "進行中",
+        "statusNextCompleted": "已完成",
+        "checkboxCycleHint": "點擊切換狀態",
+        "checkboxHint": "目前：{status}，點擊切換狀態"
       }
     },
     "mail": {

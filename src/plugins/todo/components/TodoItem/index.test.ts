@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createI18n } from 'vue-i18n'
 
-import type { Todo } from '@/plugins/todo'
+import type { Todo, TodoStatus } from '@/plugins/todo'
 
 import TodoItem from './index.vue'
 
@@ -21,7 +21,7 @@ function mountTodoItem(dueDate?: number) {
   const todo: Todo = {
     id: 't1',
     title: '测试',
-    completed: false,
+    status: 'pending',
     priority: 'medium',
     dueDate,
     createdAt: NOW,
@@ -68,4 +68,34 @@ describe('todoItem 到期视觉状态', () => {
     expect(classes).not.toContain('due-soon')
     expect(classes).not.toContain('urgent')
   })
+})
+
+describe('todoItem status checkbox', () => {
+  const statuses: TodoStatus[] = ['pending', 'in-progress', 'completed']
+
+  for (const status of statuses) {
+    it(`renders ${status} with an accessible checkbox action`, async () => {
+      const todo: Todo = {
+        id: 't1',
+        title: 'Task',
+        status,
+        priority: 'medium',
+        createdAt: NOW,
+        updatedAt: NOW,
+        deviceId: 'dev',
+      }
+      const wrapper = mount(TodoItem, { props: { todo }, global: { plugins: [i18n] } })
+      const checkbox = wrapper.find('[role="button"]')
+
+      expect(wrapper.classes()).toContain(status)
+      expect(wrapper.find('svg.hand-checkbox').attributes('data-status')).toBe(status)
+      expect(checkbox.attributes('aria-label')).toBe(`plugins.todo.labels.status${status === 'pending' ? 'Pending' : status === 'in-progress' ? 'InProgress' : 'Completed'}: Task`)
+      expect(checkbox.attributes('tabindex')).toBe('0')
+      await checkbox.trigger('click')
+      await checkbox.trigger('keydown', { key: 'Enter' })
+      await checkbox.trigger('keydown', { key: ' ' })
+      expect(wrapper.emitted('toggle')).toEqual([['t1'], ['t1'], ['t1']])
+      expect(wrapper.emitted('toggle')).toHaveLength(3)
+    })
+  }
 })

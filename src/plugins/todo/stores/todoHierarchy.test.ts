@@ -18,7 +18,7 @@ describe('todo hierarchy', () => {
     expect(child.title).toBe('Book tickets')
     expect(child.priority).toBe('high')
     expect(child.dueDate).toBe(dueDate)
-    expect(child.completed).toBe(false)
+    expect(child.status).toBe('pending')
     expect(child.parentId).toBe(parent.id)
     expect(child.createdAt).toBe(200)
     expect(child.updatedAt).toBe(200)
@@ -26,7 +26,7 @@ describe('todo hierarchy', () => {
     expect(parent).toEqual({
       id: parent.id,
       title: 'Plan trip',
-      completed: false,
+      status: 'pending',
       priority: 'high',
       dueDate,
       createdAt: 100,

@@ -27,7 +27,7 @@ function todo(id: string, overrides: Record<string, any> = {}) {
   return {
     id,
     title: id,
-    completed: false,
+    status: 'pending',
     priority: 'medium',
     createdAt: 100,
     updatedAt: 100,

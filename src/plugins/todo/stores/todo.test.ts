@@ -17,7 +17,7 @@ describe('useTodoStore', () => {
 
       expect(todo.id).toBeTruthy()
       expect(todo.title).toBe('买牛奶')
-      expect(todo.completed).toBe(false)
+      expect(todo.status).toBe('pending')
       expect(todo.priority).toBe('medium')
       expect(todo.createdAt).toBe(now)
       expect(todo.updatedAt).toBe(now)
@@ -115,10 +115,10 @@ describe('useTodoStore', () => {
 
       const todo = todoStore.createTodo('原标题', 'dev', 100)
 
-      todoStore.updateTodo(todo.id, { title: '新标题', completed: true }, 200)
+      todoStore.updateTodo(todo.id, { title: '新标题', status: 'completed' }, 200)
 
       expect(todo.title).toBe('新标题')
-      expect(todo.completed).toBe(true)
+      expect(todo.status).toBe('completed')
       expect(todo.updatedAt).toBe(200)
       expect(todo.createdAt).toBe(100)
     })
@@ -144,20 +144,25 @@ describe('useTodoStore', () => {
   })
 
   describe('toggleTodo', () => {
-    it('切换完成状态并刷新 updatedAt', () => {
+    it('cycles pending → in-progress → completed → pending and updates updatedAt', () => {
       const todoStore = useTodoStore()
 
       const todo = todoStore.createTodo('任务', 'dev', 100)
 
       todoStore.toggleTodo(todo.id, 200)
 
-      expect(todo.completed).toBe(true)
+      expect(todo.status).toBe('in-progress')
       expect(todo.updatedAt).toBe(200)
 
       todoStore.toggleTodo(todo.id, 300)
 
-      expect(todo.completed).toBe(false)
+      expect(todo.status).toBe('completed')
       expect(todo.updatedAt).toBe(300)
+
+      todoStore.toggleTodo(todo.id, 400)
+
+      expect(todo.status).toBe('pending')
+      expect(todo.updatedAt).toBe(400)
     })
   })
 
