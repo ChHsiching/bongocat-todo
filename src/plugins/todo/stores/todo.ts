@@ -48,8 +48,6 @@ export const useTodoStore = defineStore('todo', () => {
     return todos.value.filter(todo => todo.deletedAt === undefined)
   })
 
-  const visibleRootTodos = computed(() => visibleTodos.value.filter(todo => !todo.parentId))
-
   /**
    * Persisted v1 records only have `completed: boolean`. Convert once after hydration;
    * zero-child and v2 records are left alone. `migrated` makes repeated starts a no-op.
@@ -266,7 +264,6 @@ export const useTodoStore = defineStore('todo', () => {
     autoCompleteParents,
     setAutoCompleteParents,
     visibleTodos,
-    visibleRootTodos,
     createTodo,
     createChildTodo,
     updateTodo,

@@ -52,13 +52,13 @@ describe('findDueTodos', () => {
     const todos = [
       makeTodo({ id: 'due-undone', dueDate: 500 }), // ✅ matches
       makeTodo({ id: 'due-done', status: 'completed', dueDate: 500 }), // ❌ completed
-      makeTodo({ id: 'due-in-progress', status: 'in-progress', dueDate: 500 }), // ❌ already started
+      makeTodo({ id: 'due-in-progress', status: 'in-progress', dueDate: 500 }), // ✅ still unfinished
       makeTodo({ id: 'future', dueDate: 5_000 }), // ❌ not due yet
       makeTodo({ id: 'no-date' }), // ❌ no dueDate
       makeTodo({ id: 'due-now', dueDate: 1_000 }), // ✅ matches (exactly equals now)
     ]
 
-    expect(findDueTodos(todos, 1_000).map(t => t.id)).toEqual(['due-undone', 'due-now'])
+    expect(findDueTodos(todos, 1_000).map(t => t.id)).toEqual(['due-undone', 'due-in-progress', 'due-now'])
   })
 
   it('是纯函数：不修改入参数组与元素', () => {

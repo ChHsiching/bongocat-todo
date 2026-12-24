@@ -8,9 +8,24 @@ import { useTodoStore } from '@/plugins/todo'
 
 import Todo from './index.vue'
 
-vi.mock('antdv-next', () => ({
-  Flex: { template: '<div><slot /></div>' },
-}))
+// antdv loads its date picker (a Vite-only extensionless dayjs import) in Vitest.
+// Exercise the real Switch in the browser QA script; keep this unit focused on binding.
+vi.mock('antdv-next', async () => {
+  const { h } = await import('vue')
+  return {
+    Switch: {
+      props: { checked: Boolean },
+      emits: ['change'],
+      setup(props, { emit }) {
+        return () => h('button', {
+          'aria-checked': String(props.checked),
+          'role': 'switch',
+          'onClick': () => emit('change', !props.checked),
+        }, String(props.checked))
+      },
+    },
+  }
+})
 
 async function mountCheck() {
   const pinia = createPinia()
@@ -28,7 +43,6 @@ async function mountCheck() {
       stubs: {
         ProList: { props: ['title'], template: '<section><h2>{{ title }}</h2><slot /></section>' },
         ProListItem: { props: ['title', 'description'], template: '<div><strong>{{ title }}</strong><p>{{ description }}</p><slot /></div>' },
-        Switch: true,
       },
     },
   })

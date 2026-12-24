@@ -12,8 +12,8 @@ import type { Todo, useTodoStore } from './todo'
 /**
  * Pick out todos that are "due and not completed" (T4 pure function).
  *
- * Match condition: `status === 'pending'` **and** `dueDate !== undefined` **and** `dueDate <= now`.
- * In-progress items have already started, so they should not remind until they are back to pending.
+ * Match condition: `status !== 'completed'` **and** `dueDate !== undefined` **and** `dueDate <= now`.
+ * In-progress items remain eligible for reminders until they are checked off.
  *
  * ⚠️ Callers should pass `visibleTodos` (soft-deleted items already excluded); this function
  * does not re-filter deletedAt — separation of concerns: soft-delete visibility belongs to the
@@ -26,7 +26,7 @@ import type { Todo, useTodoStore } from './todo'
  * @returns     subset of due, uncompleted todos (original order preserved)
  */
 export function findDueTodos(todos: Todo[], now: number): (Todo & { dueDate: number })[] {
-  return todos.filter((todo): todo is Todo & { dueDate: number } => todo.status === 'pending' && todo.dueDate !== undefined && todo.dueDate <= now)
+  return todos.filter((todo): todo is Todo & { dueDate: number } => todo.status !== 'completed' && todo.dueDate !== undefined && todo.dueDate <= now)
 }
 
 /** Polling interval (ms). 10s polling caps the delay at 10s (barely perceptible to users). The original spec D6 said 60s, but the delay felt bad in practice. */

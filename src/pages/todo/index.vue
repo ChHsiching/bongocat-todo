@@ -2,7 +2,7 @@
 import { LogicalSize, PhysicalPosition, PhysicalSize } from '@tauri-apps/api/dpi'
 import { getCurrentWebviewWindow, WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { availableMonitors } from '@tauri-apps/api/window'
-import { nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { TodoPriority } from '@/plugins/todo'
@@ -20,6 +20,10 @@ const todoStore = useTodoStore()
 const deviceStore = useDeviceStore()
 const { t } = useI18n()
 const appWindow = getCurrentWebviewWindow()
+
+// The panel filters root sections itself and needs descendants in the same list
+// for recursive branch lookup.
+const visibleTodos = computed(() => todoStore.visibleTodos)
 
 const FADE_MS = 200
 const shown = ref(false)
@@ -270,7 +274,7 @@ function handleClose() {
     />
     <TodoPanel
       v-if="mode === 'panel'"
-      :todos="todoStore.visibleRootTodos"
+      :todos="visibleTodos"
       @change-priority="handleChangePriority"
       @close="handleClose"
       @create="handleCreate"

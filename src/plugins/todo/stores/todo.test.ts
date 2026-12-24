@@ -107,6 +107,14 @@ describe('useTodoStore', () => {
 
       expect(todoStore.visibleTodos.map(t => t.id)).toContain(a.id)
     })
+
+    it('includes visible children so the panel can render nested branches', () => {
+      const todoStore = useTodoStore()
+      const parent = todoStore.createTodo('Parent', 'dev', 100)
+      const child = todoStore.createChildTodo(parent.id, 'Child', 'dev', 200)!
+
+      expect(todoStore.visibleTodos.map(todo => todo.id)).toEqual([parent.id, child.id])
+    })
   })
 
   describe('updateTodo', () => {
