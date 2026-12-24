@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
 
 PackageIdentifier: ChHsiching.BongoCatTodo
-PackageVersion: 1.4.0
+PackageVersion: 1.5.0
 PackageLocale: en-US
 Publisher: ChHsiching
 PublisherUrl: https://github.com/ChHsiching
@@ -22,6 +22,6 @@ Tags:
 - mail
 - tauri
 - desktop
-ReleaseNotesUrl: https://github.com/ChHsiching/bongocat-todo/releases/tag/v1.3.1
+ReleaseNotesUrl: https://github.com/ChHsiching/bongocat-todo/releases/tag/v1.5.0
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0
