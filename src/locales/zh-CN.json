@@ -85,6 +85,9 @@
           "exitApp": "退出应用"
         }
       },
+      "todo": {
+        "title": "待办设置"
+      },
       "model": {
         "title": "模型管理",
         "labels": {
@@ -252,7 +255,10 @@
         "statusNextInProgress": "进行中",
         "statusNextCompleted": "已完成",
         "checkboxCycleHint": "点击切换状态",
-        "checkboxHint": "当前：{status}，点击切换状态"
+        "checkboxHint": "当前：{status}，点击切换状态",
+        "preferenceTitle": "待办设置",
+        "autoCompleteTitle": "子待办全部完成时，自动勾选母待办",
+        "autoCompleteDescription": "开启后，直接子待办全部完成会自动将母待办标为已完成，并逐级向上联动。手动取消母待办的勾选后，下次子待办全部完成时会再次自动勾选。"
       }
     },
     "mail": {

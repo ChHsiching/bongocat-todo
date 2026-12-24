@@ -46,6 +46,7 @@ export async function setupTodoPlugin({ todoStore, deviceStore, reminderStore, m
   await todoStore.$tauri.start()
   await deviceStore.$tauri.start()
   await reminderStore.$tauri.start()
+  todoStore.init()
   deviceStore.init()
 
   if (windowLabel === WINDOW_LABEL.MAIN) {
