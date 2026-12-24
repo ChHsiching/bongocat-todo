@@ -239,7 +239,11 @@
         "dueTodayShort": "Hoje",
         "dueOverdueShort": "Atrasado",
         "bubbleSource": "Tarefa vencida",
-        "bubbleDueBody": "Venceu"
+        "bubbleDueBody": "Venceu",
+        "addChildTodoButton": "Nova subtarefa",
+        "addChildTodoPlaceholder": "Escreva uma subtarefa…",
+        "expandChildren": "Expandir subtarefas",
+        "collapseChildren": "Recolher subtarefas"
       }
     },
     "mail": {

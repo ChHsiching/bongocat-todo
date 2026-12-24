@@ -10,14 +10,17 @@ import HandCheckbox from '../HandCheckbox/index.vue'
 import HandClock from '../HandClock/index.vue'
 import InkDot from '../InkDot/index.vue'
 
-const { todo } = defineProps<{
+const { todo, expanded = false, canExpand = false } = defineProps<{
   todo: Todo
+  expanded?: boolean
+  canExpand?: boolean
 }>()
 
 const emit = defineEmits<{
   changePriority: [id: string, priority: TodoPriority]
   remove: [id: string]
   toggle: [id: string]
+  toggleExpand: []
 }>()
 
 const { t } = useI18n()
@@ -97,6 +100,32 @@ function startOfDay(ts: number): number {
     class="todo-item"
     :class="{ done: todo.completed }"
   >
+    <button
+      v-if="canExpand"
+      :aria-controls="`todo-children-${todo.id}`"
+      :aria-expanded="expanded"
+      :aria-label="expanded ? t('plugins.todo.labels.collapseChildren') : t('plugins.todo.labels.expandChildren')"
+      class="toggle-btn"
+      :class="{ expanded }"
+      :title="expanded ? t('plugins.todo.labels.collapseChildren') : t('plugins.todo.labels.expandChildren')"
+      type="button"
+      @click="emit('toggleExpand')"
+    >
+      <svg
+        fill="none"
+        height="12"
+        viewBox="0 0 12 12"
+        width="12"
+      >
+        <path
+          d="M 3 4 Q 6 7 9 4"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.8"
+        />
+      </svg>
+    </button>
     <div
       class="checkbox-wrap"
       @click="emit('toggle', todo.id)"
@@ -181,6 +210,39 @@ function startOfDay(ts: number): number {
   flex-shrink: 0;
   margin-top: 2px;
   cursor: pointer;
+}
+
+.toggle-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 24px;
+  margin-top: 2px;
+  margin-left: -5px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.toggle-btn:hover {
+  color: var(--pink-deep);
+  background: color-mix(in srgb, var(--pink) 14%, transparent);
+}
+
+.toggle-btn svg {
+  transition: transform 0.16s;
+}
+
+.toggle-btn.expanded svg {
+  transform: rotate(180deg);
 }
 
 .todo-main {

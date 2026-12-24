@@ -2,13 +2,21 @@ import { nanoid } from 'nanoid'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+import { TODO_MAX_DEPTH, todoDepth } from '../utils/tree'
+
 export type TodoPriority = 'low' | 'medium' | 'high'
+
+export interface TodoChildDefaults {
+  dueDate?: number
+  priority?: TodoPriority
+}
 
 export interface Todo {
   id: string
   title: string
   completed: boolean
   priority: TodoPriority
+  parentId?: string
   dueDate?: number
   createdAt: number
   updatedAt: number
@@ -33,6 +41,8 @@ export const useTodoStore = defineStore('todo', () => {
   const visibleTodos = computed(() => {
     return todos.value.filter(todo => todo.deletedAt === undefined)
   })
+
+  const visibleRootTodos = computed(() => visibleTodos.value.filter(todo => !todo.parentId))
 
   const createTodo = (
     title: string,
@@ -62,6 +72,42 @@ export const useTodoStore = defineStore('todo', () => {
     return todo
   }
 
+  /**
+   * Add a direct child. Priority and due date are inherited unless explicitly overridden;
+   * `{ dueDate: undefined }` clears an inherited date. Invalid/deleted parents and nesting
+   * beyond four levels are rejected.
+   */
+  const createChildTodo = (
+    parentId: string,
+    title: string,
+    deviceId: string,
+    now: number = Date.now(),
+    defaults: TodoChildDefaults = {},
+  ): Todo | undefined => {
+    const trimmed = title.trim()
+    const parent = todos.value.find(todo => todo.id === parentId && todo.deletedAt === undefined)
+    if (!trimmed || !parent || todoDepth(todos.value, parent.id) >= TODO_MAX_DEPTH)
+      return
+
+    const dueDate = 'dueDate' in defaults ? defaults.dueDate : parent.dueDate
+    const todo: Todo = {
+      id: nanoid(),
+      title: trimmed,
+      completed: false,
+      priority: defaults.priority ?? parent.priority,
+      parentId: parent.id,
+      createdAt: now,
+      updatedAt: now,
+      deviceId,
+    }
+
+    if (dueDate !== undefined)
+      todo.dueDate = dueDate
+
+    todos.value.push(todo)
+    return todo
+  }
+
   const updateTodo = (id: string, patch: Partial<Pick<Todo, 'title' | 'completed' | 'priority' | 'dueDate'>>, now: number = Date.now()) => {
     const todo = todos.value.find(item => item.id === id)
 
@@ -84,14 +130,26 @@ export const useTodoStore = defineStore('todo', () => {
   }
 
   const softDeleteTodo = (id: string, now: number = Date.now()) => {
-    const todo = todos.value.find(item => item.id === id)
-
-    if (!todo) {
+    if (!todos.value.some(item => item.id === id))
       return
-    }
 
-    todo.deletedAt = now
-    todo.updatedAt = now
+    const pending = [id]
+    const seen = new Set<string>()
+
+    while (pending.length) {
+      const currentId = pending.pop()!
+      if (seen.has(currentId))
+        continue
+      seen.add(currentId)
+
+      const todo = todos.value.find(item => item.id === currentId)
+      if (!todo || todo.deletedAt !== undefined)
+        continue
+
+      todo.deletedAt = now
+      todo.updatedAt = now
+      pending.push(...todos.value.filter(item => item.parentId === currentId).map(item => item.id))
+    }
   }
 
   /**
@@ -118,7 +176,9 @@ export const useTodoStore = defineStore('todo', () => {
   return {
     todos,
     visibleTodos,
+    visibleRootTodos,
     createTodo,
+    createChildTodo,
     updateTodo,
     toggleTodo,
     softDeleteTodo,

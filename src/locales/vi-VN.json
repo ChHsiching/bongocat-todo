@@ -239,7 +239,11 @@
         "dueTodayShort": "Hôm nay",
         "dueOverdueShort": "Quá hạn",
         "bubbleSource": "Việc đến hạn",
-        "bubbleDueBody": "Đã đến hạn"
+        "bubbleDueBody": "Đã đến hạn",
+        "addChildTodoButton": "Việc con mới",
+        "addChildTodoPlaceholder": "Viết một việc con…",
+        "expandChildren": "Mở việc con",
+        "collapseChildren": "Thu gọn việc con"
       }
     },
     "mail": {

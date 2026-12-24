@@ -239,7 +239,11 @@
         "dueTodayShort": "Today",
         "dueOverdueShort": "Overdue",
         "bubbleSource": "Todo due",
-        "bubbleDueBody": "is due now"
+        "bubbleDueBody": "is due now",
+        "addChildTodoButton": "New subtask",
+        "addChildTodoPlaceholder": "Write a subtask…",
+        "expandChildren": "Expand subtasks",
+        "collapseChildren": "Collapse subtasks"
       }
     },
     "mail": {

@@ -239,7 +239,11 @@
         "dueTodayShort": "今天",
         "dueOverdueShort": "已逾期",
         "bubbleSource": "待辦到期",
-        "bubbleDueBody": "已到期"
+        "bubbleDueBody": "已到期",
+        "addChildTodoButton": "新增子待辦",
+        "addChildTodoPlaceholder": "寫一條子待辦…",
+        "expandChildren": "展開子待辦",
+        "collapseChildren": "摺疊子待辦"
       }
     },
     "mail": {

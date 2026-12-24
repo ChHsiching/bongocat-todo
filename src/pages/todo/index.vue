@@ -2,7 +2,7 @@
 import { LogicalSize, PhysicalPosition, PhysicalSize } from '@tauri-apps/api/dpi'
 import { getCurrentWebviewWindow, WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { availableMonitors } from '@tauri-apps/api/window'
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { TodoPriority } from '@/plugins/todo'
@@ -20,8 +20,6 @@ const todoStore = useTodoStore()
 const deviceStore = useDeviceStore()
 const { t } = useI18n()
 const appWindow = getCurrentWebviewWindow()
-
-const visibleTodos = computed(() => todoStore.visibleTodos)
 
 const FADE_MS = 200
 const shown = ref(false)
@@ -227,6 +225,10 @@ function handleCreate(title: string, dueDate: number | undefined, priority: Todo
   todoStore.createTodo(title, deviceStore.deviceId, Date.now(), dueDate, priority)
 }
 
+function handleCreateChild(parentId: string, title: string, dueDate: number | undefined, priority: TodoPriority) {
+  todoStore.createChildTodo(parentId, title, deviceStore.deviceId, Date.now(), { dueDate, priority })
+}
+
 function handleChangePriority(id: string, priority: TodoPriority) {
   todoStore.updateTodo(id, { priority })
 }
@@ -268,10 +270,11 @@ function handleClose() {
     />
     <TodoPanel
       v-if="mode === 'panel'"
-      :todos="visibleTodos"
+      :todos="todoStore.visibleRootTodos"
       @change-priority="handleChangePriority"
       @close="handleClose"
       @create="handleCreate"
+      @create-child="handleCreateChild"
       @remove="handleRemove"
       @toggle="handleToggle"
     />
