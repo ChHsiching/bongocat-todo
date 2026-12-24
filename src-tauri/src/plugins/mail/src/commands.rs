@@ -11,14 +11,15 @@ use crate::manager::{ConnectionManager, KEYRING_KEY_PREFIX, build_imap_session};
 ///
 /// The frontend "test and save" button calls this command first, then `mail_store_password` + `mail_connect` on success.
 #[command]
-pub async fn mail_test_connection(
+pub async fn mail_test_connection<R: Runtime>(
+    app: AppHandle<R>,
     imap_host: String,
     imap_port: u16,
     username: String,
     password: String,
     proxy: Option<String>,
 ) -> Result<(), String> {
-    let mut session = build_imap_session(&imap_host, imap_port, &username, &password, proxy.as_deref()).await?;
+    let mut session = build_imap_session(app.package_info(), &imap_host, imap_port, &username, &password, proxy.as_deref()).await?;
     let _ = session.logout().await;
     Ok(())
 }

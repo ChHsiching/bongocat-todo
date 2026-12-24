@@ -8,7 +8,7 @@ import { findDueTodos } from './reminder'
 function makeTodo(patch: Partial<Todo> & Pick<Todo, 'id'>): Todo {
   return {
     title: patch.title ?? 'x',
-    completed: patch.completed ?? false,
+    status: patch.status ?? 'pending',
     priority: patch.priority ?? 'medium',
     createdAt: patch.createdAt ?? 0,
     updatedAt: patch.updatedAt ?? 0,
@@ -37,7 +37,7 @@ describe('findDueTodos', () => {
   })
 
   it('已完成的不命中（即便 dueDate 已过）', () => {
-    const done = makeTodo({ id: '1', completed: true, dueDate: 1_000 })
+    const done = makeTodo({ id: '1', status: 'completed', dueDate: 1_000 })
 
     expect(findDueTodos([done], 2_000)).toEqual([])
   })
@@ -51,13 +51,14 @@ describe('findDueTodos', () => {
   it('混合场景：只挑出到期未完成的', () => {
     const todos = [
       makeTodo({ id: 'due-undone', dueDate: 500 }), // ✅ matches
-      makeTodo({ id: 'due-done', completed: true, dueDate: 500 }), // ❌ completed
+      makeTodo({ id: 'due-done', status: 'completed', dueDate: 500 }), // ❌ completed
+      makeTodo({ id: 'due-in-progress', status: 'in-progress', dueDate: 500 }), // ✅ still unfinished
       makeTodo({ id: 'future', dueDate: 5_000 }), // ❌ not due yet
       makeTodo({ id: 'no-date' }), // ❌ no dueDate
       makeTodo({ id: 'due-now', dueDate: 1_000 }), // ✅ matches (exactly equals now)
     ]
 
-    expect(findDueTodos(todos, 1_000).map(t => t.id)).toEqual(['due-undone', 'due-now'])
+    expect(findDueTodos(todos, 1_000).map(t => t.id)).toEqual(['due-undone', 'due-in-progress', 'due-now'])
   })
 
   it('是纯函数：不修改入参数组与元素', () => {

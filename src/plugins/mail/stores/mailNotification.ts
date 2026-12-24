@@ -62,17 +62,9 @@ export const useMailNotificationStore = defineStore('mailNotification', () => {
     return m
   })
 
-  /**
-   * New mail arrived: upsert into notifications.
-   *
-   * Dedup: if the same `<accountId>:<uid>` already exists, **do not overwrite** (preserve the user's read/archived state —
-   * in the offline catch-up scenario the user may have already clicked it in the list). When the payload has no uid
-   * (Rust NewMailPayload lacks it), uid=0 and dedup is skipped (append every time) — the current caller fills in the uid
-   * in setupMailPlugin before calling.
-   *
-   * @returns The newly created or existing MailNotification; newly created ones get status='unread'.
-   */
-  function upsertMail(mail: NewMailPayload, uid: number): MailNotification {
+  /** Preserve local read and archive state on redelivery. UID 0 skips deduplication. */
+  function upsertMail(mail: NewMailPayload): MailNotification {
+    const { uid } = mail
     if (uid > 0) {
       const existingId = byUid.value.get(uidKey(mail.accountId, uid))
       if (existingId) {

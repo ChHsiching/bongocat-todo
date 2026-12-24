@@ -215,10 +215,8 @@ It took two hits (T2, T5) to get right. Correct pattern (`TodoPanel.panel-header
 - **Fix** (`ee93b40`): `setup-node@v4→@v5`, `node 20→24`, 6 replacements total, structure unchanged.
 - **Do not revert**: future upstream merges will conflict on these lines — **keep ours per the versioning policy** (upstream's is broken too).
 
-### No direct development on master; every commit goes through a branch + no-ff merge (repeatedly hit!)
-- **Happened twice**: the T-CI session and the Phase 1 wrap-up both committed directly on master (violating the AGENTS.md branch strategy).
-- **Lesson**: for **any** commit — even a one-parameter or one-line doc change — first `git checkout -b <branch>`, commit on the branch, then `git checkout master && git merge --no-ff <branch>`.
-- **Fixing pushed violations is costly** (requires force-pushing origin back). Before committing, check `git branch --show-current`; if it's master, **stop and create a branch first**.
+### Integration and releases
+- Check `git branch --show-current` before committing. Develop on the existing module branch and follow the [branch strategy](AGENTS.md#branch-strategy) when integrating a tested milestone into `master`.
 
 ### Changing the identifier moves the tauri-store data directory (data-"loss" illusion)
 - tauri-store/pinia's persistence path is based on the app identifier (`identifier` in `tauri.conf.json`).

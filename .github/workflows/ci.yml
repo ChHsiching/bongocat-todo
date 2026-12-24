@@ -30,6 +30,12 @@ jobs:
       - name: Lint
         run: pnpm lint:check
 
+      - name: Type check
+        run: pnpm exec tsc --noEmit
+
+      - name: Check release versions
+        run: pnpm exec tsx scripts/release.ts --check
+
       - name: Unit tests
         run: pnpm test
 

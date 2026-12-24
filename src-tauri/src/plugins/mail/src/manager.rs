@@ -17,7 +17,7 @@ use async_imap::extensions::idle::IdleResponse;
 use futures_lite::StreamExt;
 use keyring::v1::Entry;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Runtime};
+use tauri::{AppHandle, Emitter, PackageInfo, Runtime};
 use tokio::sync::Mutex;
 // Use the JoinHandle type returned by tauri::async_runtime::spawn (not tokio::task::JoinHandle;
 // they are different types, and the HashMap must use the former to match spawn's return value).
@@ -345,7 +345,7 @@ async fn run_idle_session<R: Runtime>(
     proxy: Option<&str>,
     initial_last_seen_uid: u32,
 ) -> Result<u32, String> {
-    let session = build_imap_session(imap_host, imap_port, username, password, proxy).await?;
+    let session = build_imap_session(app.package_info(), imap_host, imap_port, username, password, proxy).await?;
 
     let _ = app.emit(
         "mail://connection-status",
@@ -374,6 +374,7 @@ async fn run_idle_session<R: Runtime>(
 /// When `proxy` is non-empty, the tunnel is established via an HTTP CONNECT proxy (bypassing the TUN
 /// system stack's unstable forwarding of non-standard ports). Format like `"127.0.0.1:7890"`.
 pub(crate) async fn build_imap_session(
+    app: &PackageInfo,
     imap_host: &str,
     imap_port: u16,
     username: &str,
@@ -432,10 +433,10 @@ pub(crate) async fn build_imap_session(
     // to identify themselves after LOGIN and before SELECT etc., otherwise later operations return "Unsafe Login".
     // Other mailboxes (Gmail/QQ etc.) ignore the command; sending it to all servers is a safe, standard RFC 2971 behavior.
     // Errors are ignored via `let _ =`: servers that don't support ID return BAD without affecting the rest of the flow.
-    // The version uses the main crate's version (env! inside the plugin crate would yield the plugin's 0.1.0).
+    let version = app.version.to_string();
     let _ = session.id([
-        ("name", Some("BongoCat Todo")),
-        ("version", Some(env!("CARGO_PKG_VERSION"))),
+        ("name", Some(app.name.as_str())),
+        ("version", Some(version.as_str())),
         ("vendor", Some("ChHsiching")),
         ("support-email", Some("chhsiching@users.noreply.github.com")),
     ]).await;
@@ -530,7 +531,7 @@ async fn idle_wait_loop<R: Runtime>(
                         // Rebuild a session for poll_loop (one extra connection, happening only once at degradation).
                         log::info!("mail {account_id} 服务器不支持 IDLE，降级为轮询模式（{POLL_INTERVAL:?} 周期）");
                         drop(handle);
-                        let new_session = build_imap_session(imap_host, imap_port, username, password, proxy).await?;
+                        let new_session = build_imap_session(app.package_info(), imap_host, imap_port, username, password, proxy).await?;
                         return poll_loop(app, account_id, new_session, last_seen_uid).await;
                     }
                     crate::logic::IdleSupport::Transient => {

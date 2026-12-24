@@ -1,5 +1,6 @@
 {
   "identifier": "com.chhsiching.bongocat-todo",
+  "mainBinaryName": "bongo-cat-todo",
   "bundle": {
     "linux": {
       "deb": {

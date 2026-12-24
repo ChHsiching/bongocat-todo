@@ -2,7 +2,9 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { TodoPriority } from '@/plugins/todo'
+import type { TodoDraft, TodoPriority } from '@/plugins/todo'
+
+import { runInputShortcut } from '@/plugins/todo/utils/input'
 
 import HandDateInput from '../HandDateInput/index.vue'
 import PawLogo from '../PawLogo/index.vue'
@@ -10,7 +12,7 @@ import PriorityPicker from '../PriorityPicker/index.vue'
 
 const emit = defineEmits<{
   close: []
-  create: [title: string, dueDate: number | undefined, priority: TodoPriority]
+  create: [draft: TodoDraft]
 }>()
 
 const { t } = useI18n()
@@ -63,7 +65,7 @@ function handleSubmit() {
   if (!trimmed || state.value === 'saved')
     return
 
-  emit('create', trimmed, dueDate.value, priority.value)
+  emit('create', { title: trimmed, dueDate: dueDate.value, priority: priority.value })
 
   state.value = 'saved'
   holdTimer = setTimeout(() => {
@@ -201,8 +203,8 @@ function clearTimers() {
             :placeholder="t('plugins.todo.labels.miniPlaceholder')"
             type="text"
             @input="markTyping"
-            @keydown.enter.prevent="handleSubmit"
-            @keydown.esc.prevent="handleClose"
+            @keydown.enter="runInputShortcut($event, handleSubmit)"
+            @keydown.esc="runInputShortcut($event, handleClose)"
           >
         </div>
 

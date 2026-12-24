@@ -2,12 +2,18 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { runInputShortcut } from '@/plugins/todo/utils/input'
+
 import HandClock from '../HandClock/index.vue'
 
 /**
  * Handwritten date-time input (HandDateInput): avoids native `<input type="date">` —
  * WebView2 garbles the placeholder.
  */
+const props = defineProps<{
+  initialDueDate?: number
+}>()
+
 const emit = defineEmits<{
   change: [dueDate: number | undefined]
   enter: []
@@ -15,11 +21,12 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const year = ref('')
-const month = ref('')
-const day = ref('')
-const hour = ref('')
-const minute = ref('')
+const initial = props.initialDueDate === undefined ? undefined : new Date(props.initialDueDate)
+const year = ref(initial ? String(initial.getFullYear()) : '')
+const month = ref(initial ? String(initial.getMonth() + 1) : '')
+const day = ref(initial ? String(initial.getDate()) : '')
+const hour = ref(initial ? String(initial.getHours()) : '')
+const minute = ref(initial ? String(initial.getMinutes()) : '')
 
 const hasDate = computed(() => year.value !== '' && month.value !== '' && day.value !== '')
 const hasTime = computed(() => hour.value !== '' && minute.value !== '')
@@ -91,20 +98,13 @@ function onMinuteInput() {
   minute.value = clampInt(minute.value.replace(/\D/g, ''), 0, 59)
   emitChange()
 }
-
-defineExpose({ reset: () => {
-  year.value = ''
-  month.value = ''
-  day.value = ''
-  hour.value = ''
-  minute.value = ''
-} })
 </script>
 
 <template>
   <div
     class="date-row"
     data-tauri-drag-region
+    @keydown.enter="runInputShortcut($event, () => emit('enter'))"
   >
     <span class="icon-deco">
       <HandClock />
@@ -118,7 +118,6 @@ defineExpose({ reset: () => {
       type="text"
       @focus="onFocusFillNow"
       @input="onYearInput"
-      @keydown.enter.prevent="emit('enter')"
     >
     <span class="num-sep">-</span>
     <input
@@ -130,7 +129,6 @@ defineExpose({ reset: () => {
       type="text"
       @focus="onFocusFillNow"
       @input="onMonthInput"
-      @keydown.enter.prevent="emit('enter')"
     >
     <span class="num-sep">-</span>
     <input
@@ -142,7 +140,6 @@ defineExpose({ reset: () => {
       type="text"
       @focus="onFocusFillNow"
       @input="onDayInput"
-      @keydown.enter.prevent="emit('enter')"
     >
     <span class="date-gap" />
     <input
@@ -154,7 +151,6 @@ defineExpose({ reset: () => {
       type="text"
       @focus="onFocusFillNow"
       @input="onHourInput"
-      @keydown.enter.prevent="emit('enter')"
     >
     <span class="num-sep">:</span>
     <input
@@ -166,7 +162,6 @@ defineExpose({ reset: () => {
       type="text"
       @focus="onFocusFillNow"
       @input="onMinuteInput"
-      @keydown.enter.prevent="emit('enter')"
     >
   </div>
 </template>

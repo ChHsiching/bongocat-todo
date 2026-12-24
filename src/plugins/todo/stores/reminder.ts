@@ -12,7 +12,8 @@ import type { Todo, useTodoStore } from './todo'
 /**
  * Pick out todos that are "due and not completed" (T4 pure function).
  *
- * Match condition: `completed === false` **and** `dueDate !== undefined` **and** `dueDate <= now`.
+ * Match condition: `status !== 'completed'` **and** `dueDate !== undefined` **and** `dueDate <= now`.
+ * In-progress items remain eligible for reminders until they are checked off.
  *
  * ⚠️ Callers should pass `visibleTodos` (soft-deleted items already excluded); this function
  * does not re-filter deletedAt — separation of concerns: soft-delete visibility belongs to the
@@ -25,7 +26,7 @@ import type { Todo, useTodoStore } from './todo'
  * @returns     subset of due, uncompleted todos (original order preserved)
  */
 export function findDueTodos(todos: Todo[], now: number): (Todo & { dueDate: number })[] {
-  return todos.filter((todo): todo is Todo & { dueDate: number } => !todo.completed && todo.dueDate !== undefined && todo.dueDate <= now)
+  return todos.filter((todo): todo is Todo & { dueDate: number } => todo.status !== 'completed' && todo.dueDate !== undefined && todo.dueDate <= now)
 }
 
 /** Polling interval (ms). 10s polling caps the delay at 10s (barely perceptible to users). The original spec D6 said 60s, but the delay felt bad in practice. */
@@ -44,7 +45,7 @@ const POLL_INTERVAL_MS = 10_000
  *   (including no record, or the user changed the dueDate) → notify. Persisting means the same
  *   overdue todo does not re-notify on every startup (after the user changes the dueDate it can
  *   notify again, satisfying the spec's "changing dueDate resets and allows notifying again").
- *   Completed / deleted todos never appear in `visibleTodos`, so they never re-notify.
+ *   `visibleTodos` excludes deleted items and `findDueTodos` skips completed items.
  *
  * Must be called after both the todo store and the reminder store have run `$tauri.start()` (only then is data loaded).
  */
