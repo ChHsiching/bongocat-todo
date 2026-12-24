@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Todo, TodoPriority, TodoStatus } from '@/plugins/todo'
 
-import { compareTodos } from './tree'
+import { compareTodos, todoTree } from './tree'
 
 function todo(status: TodoStatus, priority: TodoPriority, dueDate?: number, createdAt = 100): Todo {
   return {
@@ -53,10 +53,16 @@ describe('compareTodos', () => {
     expect(items.sort(compareTodos).map(item => [item.dueDate, item.createdAt])).toEqual([[50, 100], [80, 50], [undefined, 100], [undefined, 200]])
   })
 
+  it('breaks equal deadlines by creation time', () => {
+    const later = todo('pending', 'medium', 500, 200)
+    const earlier = todo('pending', 'medium', 500, 100)
+    expect([later, earlier].sort(compareTodos)).toEqual([earlier, later])
+  })
+
   it('does not mutate the list while sorting', () => {
     const input = [todo('completed', 'low'), todo('in-progress', 'low'), todo('pending', 'low')]
     const ids = input.map(item => item.id)
-    expect(input.toSorted(compareTodos).map(item => item.id)).toEqual([ids[1], ids[2], ids[0]])
+    expect(todoTree(input).roots.map(item => item.id)).toEqual([ids[1], ids[2], ids[0]])
     expect(input.map(item => item.id)).toEqual(ids)
   })
 })

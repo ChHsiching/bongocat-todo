@@ -2,10 +2,10 @@
 import { LogicalSize, PhysicalPosition, PhysicalSize } from '@tauri-apps/api/dpi'
 import { getCurrentWebviewWindow, WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { availableMonitors } from '@tauri-apps/api/window'
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { TodoPriority } from '@/plugins/todo'
+import type { TodoDraft, TodoPriority } from '@/plugins/todo'
 
 import ResizeHandles from '@/components/ResizeHandles/index.vue'
 import { useTauriListen } from '@/composables/useTauriListen'
@@ -20,10 +20,6 @@ const todoStore = useTodoStore()
 const deviceStore = useDeviceStore()
 const { t } = useI18n()
 const appWindow = getCurrentWebviewWindow()
-
-// The panel filters root sections itself and needs descendants in the same list
-// for recursive branch lookup.
-const visibleTodos = computed(() => todoStore.visibleTodos)
 
 const FADE_MS = 200
 const shown = ref(false)
@@ -225,12 +221,11 @@ useTauriListen(LISTEN_KEY.SHOW_TODO_MINI, async () => {
   shown.value = true
 })
 
-function handleCreate(title: string, dueDate: number | undefined, priority: TodoPriority) {
-  todoStore.createTodo(title, deviceStore.deviceId, Date.now(), dueDate, priority)
-}
-
-function handleCreateChild(parentId: string, title: string, dueDate: number | undefined, priority: TodoPriority) {
-  todoStore.createChildTodo(parentId, title, deviceStore.deviceId, Date.now(), { dueDate, priority })
+function handleCreate({ parentId, title, dueDate, priority }: TodoDraft) {
+  if (parentId)
+    todoStore.createChildTodo(parentId, title, deviceStore.deviceId, Date.now(), { dueDate, priority })
+  else
+    todoStore.createTodo(title, deviceStore.deviceId, Date.now(), dueDate, priority)
 }
 
 function handleChangePriority(id: string, priority: TodoPriority) {
@@ -274,11 +269,10 @@ function handleClose() {
     />
     <TodoPanel
       v-if="mode === 'panel'"
-      :todos="visibleTodos"
+      :todos="todoStore.visibleTodos"
       @change-priority="handleChangePriority"
       @close="handleClose"
       @create="handleCreate"
-      @create-child="handleCreateChild"
       @remove="handleRemove"
       @toggle="handleToggle"
     />

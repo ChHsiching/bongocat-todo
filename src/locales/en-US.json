@@ -85,9 +85,6 @@
           "exitApp": "Exit App"
         }
       },
-      "todo": {
-        "title": "Todo Settings"
-      },
       "model": {
         "title": "Model",
         "labels": {
@@ -251,14 +248,8 @@
         "statusPending": "Not started",
         "statusInProgress": "In progress",
         "statusCompleted": "Completed",
-        "statusNextPending": "Not started",
-        "statusNextInProgress": "In progress",
-        "statusNextCompleted": "Completed",
         "checkboxCycleHint": "Click to change status",
-        "checkboxHint": "Current: {status}. Click to change status",
-        "preferenceTitle": "Todo Settings",
-        "autoCompleteTitle": "Complete a parent when all its subtasks are done",
-        "autoCompleteDescription": "When enabled, completing all direct subtasks automatically marks their parent as completed, cascading up the tree. If you uncheck the parent manually, it can be completed automatically again the next time all subtasks are done."
+        "checkboxHint": "Current: {status}. Click to change status"
       }
     },
     "mail": {

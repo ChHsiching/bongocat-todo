@@ -2,23 +2,24 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { Todo, TodoPriority } from '@/plugins/todo'
+import type { Todo, TodoDraft, TodoPriority } from '@/plugins/todo'
 
-import { TODO_MAX_DEPTH, todoChildren, todoDepth } from '@/plugins/todo/utils/tree'
+import { TODO_MAX_DEPTH } from '@/plugins/todo/utils/tree'
 
 import TodoForm from '../TodoForm/index.vue'
 import TodoItem from '../TodoItem/index.vue'
 
 defineOptions({ name: 'TodoBranch' })
 
-const { todo, todos } = defineProps<{
+const { todo, childrenByParent, depth = 1 } = defineProps<{
   todo: Todo
-  todos: Todo[]
+  childrenByParent: ReadonlyMap<string, Todo[]>
+  depth?: number
 }>()
 
 const emit = defineEmits<{
   changePriority: [id: string, priority: TodoPriority]
-  createChild: [parentId: string, title: string, dueDate: number | undefined, priority: TodoPriority]
+  create: [draft: TodoDraft]
   remove: [id: string]
   toggle: [id: string]
 }>()
@@ -26,11 +27,10 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const expanded = ref(false)
 const addingChild = ref(false)
-const children = computed(() => todoChildren(todos, todo.id))
-const canAddChild = computed(() => todoDepth(todos, todo.id) < TODO_MAX_DEPTH)
+const children = computed(() => childrenByParent.get(todo.id) ?? [])
+const canAddChild = computed(() => depth < TODO_MAX_DEPTH)
 const canExpand = computed(() => canAddChild.value || children.value.length > 0)
 const childrenId = computed(() => `todo-children-${todo.id}`)
-const addFocusTick = ref(0)
 
 function toggleExpanded() {
   expanded.value = !expanded.value
@@ -38,13 +38,8 @@ function toggleExpanded() {
     addingChild.value = false
 }
 
-function openChildForm() {
-  addingChild.value = true
-  addFocusTick.value++
-}
-
-function handleCreateChild(title: string, dueDate: number | undefined, priority: TodoPriority) {
-  emit('createChild', todo.id, title, dueDate, priority)
+function handleCreateChild(draft: TodoDraft) {
+  emit('create', draft)
   addingChild.value = false
 }
 </script>
@@ -68,10 +63,11 @@ function handleCreateChild(title: string, dueDate: number | undefined, priority:
       <TodoBranch
         v-for="child in children"
         :key="child.id"
+        :children-by-parent="childrenByParent"
+        :depth="depth + 1"
         :todo="child"
-        :todos="todos"
         @change-priority="(id, priority) => emit('changePriority', id, priority)"
-        @create-child="(parentId, title, dueDate, priority) => emit('createChild', parentId, title, dueDate, priority)"
+        @create="emit('create', $event)"
         @remove="emit('remove', $event)"
         @toggle="emit('toggle', $event)"
       />
@@ -79,13 +75,12 @@ function handleCreateChild(title: string, dueDate: number | undefined, priority:
         v-if="canAddChild && !addingChild"
         class="child-add-btn"
         type="button"
-        @click="openChildForm"
+        @click="addingChild = true"
       >
         <span class="add-plus">＋</span> {{ t('plugins.todo.labels.addChildTodoButton') }}
       </button>
       <TodoForm
         v-if="addingChild && canAddChild"
-        :key="addFocusTick"
         class="child-add-form"
         :parent="todo"
         @cancel="addingChild = false"
@@ -103,7 +98,6 @@ function handleCreateChild(title: string, dueDate: number | undefined, priority:
 .todo-children {
   margin-left: 21px;
   padding-left: 7px;
-  border-left: 1px dashed color-mix(in srgb, var(--pink) 60%, transparent);
 }
 
 .child-add-btn {
@@ -116,7 +110,9 @@ function handleCreateChild(title: string, dueDate: number | undefined, priority:
   border-radius: 8px;
   background: transparent;
   color: var(--ink-soft);
-  font: 600 13px inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   transition:
     color 0.2s,

@@ -45,7 +45,7 @@ const POLL_INTERVAL_MS = 10_000
  *   (including no record, or the user changed the dueDate) → notify. Persisting means the same
  *   overdue todo does not re-notify on every startup (after the user changes the dueDate it can
  *   notify again, satisfying the spec's "changing dueDate resets and allows notifying again").
- *   Completed / deleted todos never appear in `visibleTodos`, so they never re-notify.
+ *   `visibleTodos` excludes deleted items and `findDueTodos` skips completed items.
  *
  * Must be called after both the todo store and the reminder store have run `$tauri.start()` (only then is data loaded).
  */

@@ -85,9 +85,6 @@
           "exitApp": "Thoát ứng dụng"
         }
       },
-      "todo": {
-        "title": "Cài đặt việc cần làm"
-      },
       "model": {
         "title": "Mô hình",
         "labels": {
@@ -251,14 +248,8 @@
         "statusPending": "Chưa bắt đầu",
         "statusInProgress": "Đang thực hiện",
         "statusCompleted": "Đã hoàn thành",
-        "statusNextPending": "Chưa bắt đầu",
-        "statusNextInProgress": "Đang thực hiện",
-        "statusNextCompleted": "Đã hoàn thành",
         "checkboxCycleHint": "Nhấn để đổi trạng thái",
-        "checkboxHint": "Hiện tại: {status}. Nhấn để đổi trạng thái",
-        "preferenceTitle": "Cài đặt việc cần làm",
-        "autoCompleteTitle": "Đánh dấu việc cha khi mọi việc con đã xong",
-        "autoCompleteDescription": "Khi bật, việc cha sẽ tự động được đánh dấu hoàn thành nếu mọi việc con trực tiếp đều xong, và tiếp tục lan truyền lên các cấp trên. Nếu bạn bỏ dấu việc cha thủ công, nó có thể tự động hoàn thành trở lại vào lần tiếp theo mọi việc con đều xong."
+        "checkboxHint": "Hiện tại: {status}. Nhấn để đổi trạng thái"
       }
     },
     "mail": {

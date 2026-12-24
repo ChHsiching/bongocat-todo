@@ -1,43 +1,6 @@
-import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { createI18n } from 'vue-i18n'
 
-import type { Todo } from '@/plugins/todo'
-
-import zhCN from '@/locales/zh-CN.json'
-
-import TodoPanel from './index.vue'
-
-function todo(id: string, overrides: Partial<Todo> = {}): Todo {
-  return {
-    id,
-    title: id,
-    status: 'pending',
-    priority: 'medium',
-    createdAt: 100,
-    updatedAt: 100,
-    deviceId: 'dev',
-    ...overrides,
-  }
-}
-
-function mountPanel(todos: Todo[]) {
-  const i18n = createI18n({
-    legacy: false,
-    locale: 'zh-CN',
-    missingWarn: false,
-    fallbackWarn: false,
-    messages: { 'zh-CN': zhCN },
-  })
-  return mount(TodoPanel, {
-    props: { todos },
-    global: {
-      plugins: [i18n],
-      stubs: { PaperPanel: { template: '<div><slot /></div>' } },
-    },
-    attachTo: document.body,
-  })
-}
+import { mountPanel, todo } from './fixtures'
 
 describe('todoPanel status sections and ordering', () => {
   it('places in-progress above pending and completed, omitting empty sections', () => {
@@ -58,6 +21,17 @@ describe('todoPanel status sections and ordering', () => {
     expect(wrapper2.findAll('.section-label').map(node => node.attributes('data-section'))).toEqual(['in-progress', 'pending', 'completed'])
     wrapper.unmount()
     wrapper2.unmount()
+  })
+
+  it('keeps in-progress roots in creation order regardless of priority', async () => {
+    const a = todo('A', { createdAt: 100, status: 'in-progress', priority: 'low' })
+    const b = todo('B', { createdAt: 200, status: 'in-progress', priority: 'high' })
+    const wrapper = mountPanel([b, a])
+    const titles = () => wrapper.findAll('.todo-title').map(node => node.text())
+    expect(titles()).toEqual(['A', 'B'])
+    await wrapper.setProps({ todos: [b, { ...a, priority: 'high' }] })
+    expect(titles()).toEqual(['A', 'B'])
+    wrapper.unmount()
   })
 
   it('keeps children inside their parent and sorts them by status, then priority, due date and creation time', async () => {
@@ -134,5 +108,6 @@ describe('todoPanel status sections and ordering', () => {
 
     const titles = wrapper.findAll('.todo-children > .todo-branch .todo-title').map(node => node.text())
     expect(titles).toEqual(['low', 'high'])
+    wrapper.unmount()
   })
 })

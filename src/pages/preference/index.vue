@@ -17,7 +17,6 @@ import General from './components/general/index.vue'
 import Mail from './components/mail/index.vue'
 import Model from './components/model/index.vue'
 import Shortcut from './components/shortcut/index.vue'
-import Todo from './components/todo/index.vue'
 
 useTray()
 const appStore = useAppStore()
@@ -49,12 +48,6 @@ const menus = computed(() => [
     label: t('pages.preference.model.title'),
     icon: 'i-solar:magic-stick-3-bold',
     component: Model,
-  },
-  {
-    key: 'todo',
-    label: t('pages.preference.todo.title'),
-    icon: 'i-solar:clipboard-list-bold',
-    component: Todo,
   },
   {
     key: 'shortcut',

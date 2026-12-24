@@ -57,6 +57,19 @@ describe('todo hierarchy', () => {
     expect(store.todos).toHaveLength(1)
   })
 
+  it('keeps a parent independent of child completion and deletion', () => {
+    const store = useTodoStore()
+    const parent = store.createTodo('Publish', 'dev', 100)
+    const child = store.createChildTodo(parent.id, 'Edit', 'dev', 200)!
+    store.toggleTodo(parent.id, 300)
+    store.toggleTodo(child.id, 400)
+    store.toggleTodo(child.id, 500)
+    expect(child.status).toBe('completed')
+    expect(parent.status).toBe('in-progress')
+    store.softDeleteTodo(child.id, 600)
+    expect(parent.updatedAt).toBe(300)
+  })
+
   it('accepts four levels and rejects a fifth', () => {
     const store = useTodoStore()
     const level1 = store.createTodo('L1', 'dev', 100)

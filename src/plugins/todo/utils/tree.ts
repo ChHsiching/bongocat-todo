@@ -14,7 +14,7 @@ export function compareTodos(a: Todo, b: Todo): number {
   if (pDiff !== 0)
     return pDiff
   if (a.dueDate !== undefined && b.dueDate !== undefined)
-    return a.dueDate - b.dueDate
+    return a.dueDate - b.dueDate || a.createdAt - b.createdAt
   if (a.dueDate !== undefined)
     return -1
   if (b.dueDate !== undefined)
@@ -22,10 +22,34 @@ export function compareTodos(a: Todo, b: Todo): number {
   return a.createdAt - b.createdAt
 }
 
-export function todoChildren(todos: readonly Todo[], parentId: string): Todo[] {
-  return todos
-    .filter(todo => todo.deletedAt === undefined && todo.parentId === parentId)
-    .sort(compareTodos)
+/** Group once per list change so each branch can look up its direct children. */
+export function groupTodos(todos: readonly Todo[]) {
+  const roots: Todo[] = []
+  const children = new Map<string, Todo[]>()
+  for (const todo of todos) {
+    if (todo.deletedAt !== undefined)
+      continue
+    if (!todo.parentId) {
+      roots.push(todo)
+      continue
+    }
+    const siblings = children.get(todo.parentId)
+    if (siblings)
+      siblings.push(todo)
+    else
+      children.set(todo.parentId, [todo])
+  }
+  return { roots, children }
+}
+
+export function todoTree(todos: readonly Todo[]) {
+  const { roots, children } = groupTodos(todos)
+  roots.sort((a, b) => a.status === 'in-progress' && b.status === 'in-progress'
+    ? a.createdAt - b.createdAt
+    : compareTodos(a, b))
+  for (const siblings of children.values())
+    siblings.sort(compareTodos)
+  return { roots, children }
 }
 
 export function todoDepth(todos: readonly Todo[], id: string): number {

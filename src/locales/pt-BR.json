@@ -85,9 +85,6 @@
           "exitApp": "Sair do App"
         }
       },
-      "todo": {
-        "title": "Configurações de tarefas"
-      },
       "model": {
         "title": "Modelo",
         "labels": {
@@ -251,14 +248,8 @@
         "statusPending": "Não iniciada",
         "statusInProgress": "Em andamento",
         "statusCompleted": "Concluída",
-        "statusNextPending": "Não iniciada",
-        "statusNextInProgress": "Em andamento",
-        "statusNextCompleted": "Concluída",
         "checkboxCycleHint": "Clique para alterar o status",
-        "checkboxHint": "Atual: {status}. Clique para alterar o status",
-        "preferenceTitle": "Configurações de tarefas",
-        "autoCompleteTitle": "Concluir a tarefa mãe quando todas as subtarefas terminarem",
-        "autoCompleteDescription": "Quando ativado, concluir todas as subtarefas diretas marca automaticamente a tarefa mãe como concluída, propagando para os níveis superiores. Se desmarcar a tarefa mãe manualmente, ela poderá ser concluída automaticamente novamente quando todas as subtarefas forem concluídas."
+        "checkboxHint": "Atual: {status}. Clique para alterar o status"
       }
     },
     "mail": {

@@ -2,7 +2,7 @@
 import { nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { Todo, TodoPriority } from '@/plugins/todo'
+import type { Todo, TodoDraft, TodoPriority } from '@/plugins/todo'
 
 import HandDateInput from '../HandDateInput/index.vue'
 import PriorityPicker from '../PriorityPicker/index.vue'
@@ -13,7 +13,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   cancel: []
-  submit: [title: string, dueDate: number | undefined, priority: TodoPriority]
+  submit: [draft: TodoDraft]
 }>()
 
 const { t } = useI18n()
@@ -32,7 +32,7 @@ function submit() {
   const title = newTitle.value.trim()
   if (!title)
     return
-  emit('submit', title, newDueDate.value, newPriority.value)
+  emit('submit', { title, parentId: props.parent?.id, dueDate: newDueDate.value, priority: newPriority.value })
 }
 
 function focusTitle() {

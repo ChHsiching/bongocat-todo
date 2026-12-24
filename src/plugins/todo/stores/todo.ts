@@ -3,25 +3,23 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import { TODO_STATUS_NEXT } from '../utils/status'
-import { TODO_MAX_DEPTH, todoDepth } from '../utils/tree'
+import { groupTodos, TODO_MAX_DEPTH, todoDepth } from '../utils/tree'
 
 export type TodoPriority = 'low' | 'medium' | 'high'
 export type TodoStatus = 'pending' | 'in-progress' | 'completed'
 
-export interface TodoChildDefaults {
-  dueDate?: number
-  priority?: TodoPriority
-  status?: TodoStatus
-}
-
-export interface Todo {
-  id: string
+export interface TodoDraft {
   title: string
-  status: TodoStatus
-  autoCompleted?: boolean
   priority: TodoPriority
   parentId?: string
   dueDate?: number
+}
+
+export interface Todo extends TodoDraft {
+  id: string
+  status: TodoStatus
+  /** @deprecated Read only when migrating pre-tristate records. */
+  completed?: boolean
   createdAt: number
   updatedAt: number
   deviceId: string
@@ -42,79 +40,40 @@ export interface Todo {
 export const useTodoStore = defineStore('todo', () => {
   const todos = ref<Todo[]>([])
   const migrated = ref(false)
-  const autoCompleteParents = ref(true)
 
   const visibleTodos = computed(() => {
     return todos.value.filter(todo => todo.deletedAt === undefined)
   })
 
-  /**
-   * Persisted v1 records only have `completed: boolean`. Convert once after hydration;
-   * zero-child and v2 records are left alone. `migrated` makes repeated starts a no-op.
-   */
-  const migrateTodos = () => {
-    for (const todo of todos.value as (Todo & { completed?: boolean })[]) {
-      if (!['pending', 'in-progress', 'completed'].includes(todo.status)) {
-        if (todo.completed !== undefined)
-          todo.status = todo.completed ? 'completed' : 'pending'
-      }
-      if (todo.completed !== undefined)
-        delete todo.completed
+  const init = () => {
+    if (migrated.value)
+      return
+
+    for (const todo of todos.value) {
+      if (todo.completed === undefined)
+        continue
+      todo.status ??= todo.completed ? 'completed' : 'pending'
+      delete todo.completed
     }
     migrated.value = true
   }
 
-  const reconcileAncestors = (parentId: string | undefined, now: number) => {
-    if (!autoCompleteParents.value)
-      return
-    const seen = new Set<string>()
-    let currentId = parentId
-
-    while (currentId && !seen.has(currentId)) {
-      seen.add(currentId)
-      const parent = todos.value.find(todo => todo.id === currentId && todo.deletedAt === undefined)
-      if (!parent)
-        break
-
-      const children = todos.value.filter(todo => todo.parentId === parent.id && todo.deletedAt === undefined)
-      // A parent with no children is not governed by the preference.
-      if (!children.length)
-        break
-
-      if (children.every(child => child.status === 'completed')) {
-        if (parent.status !== 'completed') {
-          parent.status = 'completed'
-          parent.autoCompleted = true
-          parent.updatedAt = now
-        }
-      } else if (parent.autoCompleted) {
-        parent.status = 'pending'
-        delete parent.autoCompleted
-        parent.updatedAt = now
-      }
-      currentId = parent.parentId
+  const insertTodo = (draft: TodoDraft, deviceId: string, now: number): Todo => {
+    const todo: Todo = {
+      id: nanoid(),
+      title: draft.title.trim(),
+      status: 'pending',
+      priority: draft.priority,
+      createdAt: now,
+      updatedAt: now,
+      deviceId,
     }
-  }
-
-  const reconcileAll = (now: number) => {
-    if (!autoCompleteParents.value)
-      return
-    const parents = new Set(visibleTodos.value.filter(todo => todo.parentId).map(todo => todo.parentId!))
-    for (const parentId of parents)
-      reconcileAncestors(parentId, now)
-  }
-
-  const init = (now: number = Date.now()) => {
-    if (!migrated.value) {
-      migrateTodos()
-    }
-    if (autoCompleteParents.value)
-      reconcileAll(now)
-  }
-
-  const setAutoCompleteParents = (enabled: boolean, now: number = Date.now()) => {
-    autoCompleteParents.value = enabled
-    reconcileAll(now)
+    if (draft.parentId !== undefined)
+      todo.parentId = draft.parentId
+    if (draft.dueDate !== undefined)
+      todo.dueDate = draft.dueDate
+    todos.value.push(todo)
+    return todo
   }
 
   const createTodo = (
@@ -123,27 +82,7 @@ export const useTodoStore = defineStore('todo', () => {
     now: number = Date.now(),
     dueDate?: number,
     priority: TodoPriority = 'medium',
-  ): Todo => {
-    const trimmed = title.trim()
-
-    const todo: Todo = {
-      id: nanoid(),
-      title: trimmed,
-      status: 'pending',
-      priority,
-      createdAt: now,
-      updatedAt: now,
-      deviceId,
-    }
-
-    if (dueDate !== undefined) {
-      todo.dueDate = dueDate
-    }
-
-    todos.value.push(todo)
-
-    return todo
-  }
+  ): Todo => insertTodo({ title, dueDate, priority }, deviceId, now)
 
   /**
    * Add a direct child. Priority and due date are inherited unless explicitly overridden;
@@ -155,32 +94,18 @@ export const useTodoStore = defineStore('todo', () => {
     title: string,
     deviceId: string,
     now: number = Date.now(),
-    defaults: TodoChildDefaults = {},
+    defaults: Partial<Pick<TodoDraft, 'dueDate' | 'priority'>> = {},
   ): Todo | undefined => {
-    const trimmed = title.trim()
     const parent = todos.value.find(todo => todo.id === parentId && todo.deletedAt === undefined)
-    if (!trimmed || !parent || todoDepth(todos.value, parent.id) >= TODO_MAX_DEPTH)
+    if (!title.trim() || !parent || todoDepth(todos.value, parent.id) >= TODO_MAX_DEPTH)
       return
 
-    const dueDate = 'dueDate' in defaults ? defaults.dueDate : parent.dueDate
-    const status = defaults.status ?? 'pending'
-    const todo: Todo = {
-      id: nanoid(),
-      title: trimmed,
-      status,
+    return insertTodo({
+      title,
+      parentId,
       priority: defaults.priority ?? parent.priority,
-      parentId: parent.id,
-      createdAt: now,
-      updatedAt: now,
-      deviceId,
-    }
-
-    if (dueDate !== undefined)
-      todo.dueDate = dueDate
-
-    todos.value.push(todo)
-    reconcileAncestors(parent.id, now)
-    return todo
+      dueDate: 'dueDate' in defaults ? defaults.dueDate : parent.dueDate,
+    }, deviceId, now)
   }
 
   const updateTodo = (id: string, patch: Partial<Pick<Todo, 'title' | 'status' | 'priority' | 'dueDate'>>, now: number = Date.now()) => {
@@ -190,12 +115,7 @@ export const useTodoStore = defineStore('todo', () => {
       return
     }
 
-    const changesStatus = patch.status !== undefined
     Object.assign(todo, patch, { updatedAt: now })
-    if (changesStatus) {
-      delete todo.autoCompleted
-      reconcileAncestors(todo.parentId, now)
-    }
   }
 
   const toggleTodo = (id: string, now: number = Date.now()) => {
@@ -207,34 +127,24 @@ export const useTodoStore = defineStore('todo', () => {
 
     todo.status = TODO_STATUS_NEXT[todo.status]
     todo.updatedAt = now
-    delete todo.autoCompleted
-    reconcileAncestors(todo.parentId, now)
   }
 
   const softDeleteTodo = (id: string, now: number = Date.now()) => {
-    const todo = todos.value.find(item => item.id === id)
-    if (!todo)
+    const root = todos.value.find(item => item.id === id)
+    if (!root || root.deletedAt !== undefined)
       return
 
-    const pending = [id]
-    const seen = new Set<string>()
-
+    const { children } = groupTodos(todos.value)
+    const pending = [root]
     while (pending.length) {
-      const currentId = pending.pop()!
-      if (seen.has(currentId))
+      const current = pending.pop()!
+      if (current.deletedAt !== undefined)
         continue
-      seen.add(currentId)
-
-      const todo = todos.value.find(item => item.id === currentId)
-      if (!todo || todo.deletedAt !== undefined)
-        continue
-
-      todo.deletedAt = now
-      todo.updatedAt = now
-      pending.push(...todos.value.filter(item => item.parentId === currentId).map(item => item.id))
+      current.deletedAt = now
+      current.updatedAt = now
+      for (const child of children.get(current.id) ?? [])
+        pending.push(child)
     }
-    if (todo.parentId)
-      reconcileAncestors(todo.parentId, now)
   }
 
   /**
@@ -260,9 +170,8 @@ export const useTodoStore = defineStore('todo', () => {
 
   return {
     todos,
+    migrated,
     init,
-    autoCompleteParents,
-    setAutoCompleteParents,
     visibleTodos,
     createTodo,
     createChildTodo,

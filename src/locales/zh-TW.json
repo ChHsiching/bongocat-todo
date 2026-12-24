@@ -85,9 +85,6 @@
           "exitApp": "退出應用"
         }
       },
-      "todo": {
-        "title": "待辦設定"
-      },
       "model": {
         "title": "模型管理",
         "labels": {
@@ -251,14 +248,8 @@
         "statusPending": "未開始",
         "statusInProgress": "進行中",
         "statusCompleted": "已完成",
-        "statusNextPending": "未開始",
-        "statusNextInProgress": "進行中",
-        "statusNextCompleted": "已完成",
         "checkboxCycleHint": "點擊切換狀態",
-        "checkboxHint": "目前：{status}，點擊切換狀態",
-        "preferenceTitle": "待辦設定",
-        "autoCompleteTitle": "子待辦全部完成時，自動勾選母待辦",
-        "autoCompleteDescription": "開啟後，直接子待辦全部完成會自動將母待辦標為已完成，並逐級向上聯動。手動取消母待辦的勾選後，下次子待辦全部完成時會再次自動勾選。"
+        "checkboxHint": "目前：{status}，點擊切換狀態"
       }
     },
     "mail": {

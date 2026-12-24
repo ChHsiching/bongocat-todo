@@ -9,7 +9,7 @@ describe('useTodoStore', () => {
   })
 
   describe('createTodo', () => {
-    it('填入 id/createdAt/updatedAt/deviceId，completed 默认 false', () => {
+    it('sets identity, timestamps, device and an initial pending status', () => {
       const todoStore = useTodoStore()
       const now = 1_700_000_000_000
 

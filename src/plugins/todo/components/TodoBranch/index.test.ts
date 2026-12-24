@@ -1,40 +1,6 @@
-import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { createI18n } from 'vue-i18n'
 
-import zhCN from '@/locales/zh-CN.json'
-
-import TodoPanel from '../TodoPanel/index.vue'
-
-function mountPanel(todos: any[], children: Record<string, any> = {}) {
-  const i18n = createI18n({
-    legacy: false,
-    locale: 'zh-CN',
-    messages: { 'zh-CN': zhCN },
-  })
-  return mount(TodoPanel, {
-    props: { todos },
-    global: {
-      plugins: [i18n],
-      stubs: { PaperPanel: { template: '<div><slot /></div>' } },
-    },
-    attachTo: document.body,
-    ...children,
-  })
-}
-
-function todo(id: string, overrides: Record<string, any> = {}) {
-  return {
-    id,
-    title: id,
-    status: 'pending',
-    priority: 'medium',
-    createdAt: 100,
-    updatedAt: 100,
-    deviceId: 'dev',
-    ...overrides,
-  }
-}
+import { mountPanel, todo } from '../TodoPanel/fixtures'
 
 describe('todoPanel hierarchy', () => {
   it('starts collapsed, shows the add-child action after expanding, and hides the old draft again when collapsed', async () => {
@@ -77,13 +43,12 @@ describe('todoPanel hierarchy', () => {
     await form.find('[aria-label="低"]').trigger('click')
     await form.find('.confirm-btn').trigger('click')
 
-    expect(wrapper.emitted('createChild')).toEqual([[
-      'Parent',
-      'Book tickets',
-      due,
-      'low',
-    ]])
-    expect(wrapper.emitted('create')).toBeUndefined()
+    expect(wrapper.emitted('create')).toEqual([[{
+      parentId: 'Parent',
+      title: 'Book tickets',
+      dueDate: due,
+      priority: 'low',
+    }]])
     expect(wrapper.find('.child-add-form').exists()).toBe(false)
     wrapper.unmount()
   })
@@ -95,7 +60,7 @@ describe('todoPanel hierarchy', () => {
     await wrapper.find('.child-add-form .add-input').setValue('   ')
     await wrapper.find('.child-add-form .confirm-btn').trigger('click')
 
-    expect(wrapper.emitted('createChild')).toBeUndefined()
+    expect(wrapper.emitted('create')).toBeUndefined()
     wrapper.unmount()
   })
 

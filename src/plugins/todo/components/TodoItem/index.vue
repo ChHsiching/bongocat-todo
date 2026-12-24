@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { Todo, TodoPriority } from '@/plugins/todo'
@@ -37,14 +37,19 @@ const statusLabel = computed(() => {
   }
 })
 
-const checkboxHint = computed(() => {
-  const next = {
-    'pending': 'statusInProgress',
-    'in-progress': 'statusCompleted',
-    'completed': 'statusPending',
-  }[todo.status]
-  return t('plugins.todo.labels.checkboxHint', { status: t(`plugins.todo.labels.${next}`) })
-})
+function toggle(event: Event) {
+  const checkbox = event.currentTarget as HTMLElement
+  const focused = document.activeElement === checkbox
+  emit('toggle', todo.id)
+
+  // Moving a focused row in the DOM can leave keyboard focus on the document.
+  if (focused) {
+    nextTick(() => {
+      if (document.activeElement === document.body)
+        checkbox.focus()
+    })
+  }
+}
 
 const priorityLabel = computed(() => {
   switch (todo.priority) {
@@ -148,16 +153,16 @@ function startOfDay(ts: number): number {
       </svg>
     </button>
     <div
-      :aria-description="checkboxHint"
+      :aria-description="t('plugins.todo.labels.checkboxHint', { status: statusLabel })"
       :aria-label="`${statusLabel}: ${todo.title}`"
       class="checkbox-wrap"
       :data-status="todo.status"
       role="button"
       tabindex="0"
       :title="`${statusLabel} · ${t('plugins.todo.labels.checkboxCycleHint')}`"
-      @click="emit('toggle', todo.id)"
-      @keydown.enter.prevent="emit('toggle', todo.id)"
-      @keydown.space.prevent="emit('toggle', todo.id)"
+      @click="toggle"
+      @keydown.enter.prevent="toggle"
+      @keydown.space.prevent="toggle"
     >
       <HandCheckbox :status="todo.status" />
     </div>

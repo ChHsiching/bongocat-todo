@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { Todo, TodoPriority } from '@/plugins/todo'
+import type { Todo, TodoDraft, TodoPriority } from '@/plugins/todo'
 
-import { compareTodos } from '@/plugins/todo/utils/tree'
+import { todoTree } from '@/plugins/todo/utils/tree'
 
 import PaperPanel from '../PaperPanel/index.vue'
 import PawLogo from '../PawLogo/index.vue'
@@ -19,35 +19,25 @@ const { todos } = defineProps<{
 const emit = defineEmits<{
   changePriority: [id: string, priority: TodoPriority]
   close: []
-  create: [title: string, dueDate: number | undefined, priority: TodoPriority]
-  createChild: [parentId: string, title: string, dueDate: number | undefined, priority: TodoPriority]
+  create: [draft: TodoDraft]
   remove: [id: string]
   toggle: [id: string]
 }>()
 
 const { t } = useI18n()
 
-const activeTodos = computed(() => todos.filter(todo => !todo.parentId && todo.deletedAt === undefined && todo.status !== 'completed').sort(compareTodos))
-const progressTodos = computed(() => activeTodos.value.filter(todo => todo.status === 'in-progress'))
-const pendingTodos = computed(() => activeTodos.value.filter(todo => todo.status === 'pending'))
-const completedTodos = computed(() => todos.filter(todo => !todo.parentId && todo.deletedAt === undefined && todo.status === 'completed').sort(compareTodos))
-const sections = computed(() => [
-  { key: 'in-progress', todos: progressTodos.value, label: t('plugins.todo.labels.sectionInProgress') },
-  { key: 'pending', todos: pendingTodos.value, label: t('plugins.todo.labels.sectionPending') },
-  { key: 'completed', todos: completedTodos.value, label: t('plugins.todo.labels.sectionCompleted') },
-])
-
+const tree = computed(() => todoTree(todos))
+const pendingCount = computed(() => tree.value.roots.filter(todo => todo.status === 'pending').length)
+const labels = computed(() => ({
+  'in-progress': t('plugins.todo.labels.sectionInProgress'),
+  'pending': t('plugins.todo.labels.sectionPending'),
+  'completed': t('plugins.todo.labels.sectionCompleted'),
+}))
 const showAddInput = ref(false)
-const addFormKey = ref(0)
 
-function handleAdd(title: string, dueDate: number | undefined, priority: TodoPriority) {
-  emit('create', title, dueDate, priority)
+function handleAdd(draft: TodoDraft) {
+  emit('create', draft)
   showAddInput.value = false
-}
-
-function openAddForm() {
-  addFormKey.value++
-  showAddInput.value = true
 }
 </script>
 
@@ -83,38 +73,35 @@ function openAddForm() {
     </div>
 
     <div class="panel-scroll">
-      <template
-        v-for="section in sections"
-        :key="section.key"
+      <!-- One keyed list keeps a branch and its draft mounted across status changes. -->
+      <div
+        v-if="tree.roots.length"
+        class="todo-list"
       >
-        <div
-          v-if="section.todos.length"
-          class="section-label"
-          :data-section="section.key"
+        <template
+          v-for="(todo, index) in tree.roots"
+          :key="todo.id"
         >
-          <span>{{ section.label }}<template v-if="section.key === 'pending'"> · {{ section.todos.length }}</template></span>
-          <WaveDivider />
-        </div>
-
-        <div
-          v-if="section.todos.length"
-          class="todo-list"
-        >
+          <div
+            v-if="todo.status !== tree.roots[index - 1]?.status"
+            class="section-label"
+            :data-section="todo.status"
+          >
+            <span>{{ labels[todo.status] }}<template v-if="todo.status === 'pending'"> · {{ pendingCount }}</template></span>
+            <WaveDivider />
+          </div>
           <TodoBranch
-            v-for="todo in section.todos"
-            :key="todo.id"
+            :children-by-parent="tree.children"
             :todo="todo"
-            :todos="todos"
             @change-priority="(id, priority) => emit('changePriority', id, priority)"
-            @create-child="(parentId, title, dueDate, priority) => emit('createChild', parentId, title, dueDate, priority)"
+            @create="emit('create', $event)"
             @remove="emit('remove', $event)"
             @toggle="emit('toggle', $event)"
           />
-        </div>
-      </template>
-
+        </template>
+      </div>
       <div
-        v-if="!activeTodos.length && !completedTodos.length"
+        v-else
         class="empty-hint"
       >
         {{ t('plugins.todo.labels.emptyHint') }}
@@ -127,7 +114,6 @@ function openAddForm() {
     >
       <TodoForm
         v-if="showAddInput"
-        :key="addFormKey"
         @cancel="showAddInput = false"
         @submit="handleAdd"
       />
@@ -135,7 +121,7 @@ function openAddForm() {
         v-else
         class="add-btn"
         type="button"
-        @click="openAddForm"
+        @click="showAddInput = true"
       >
         ＋ {{ t('plugins.todo.labels.addTodoButton') }}
       </button>
