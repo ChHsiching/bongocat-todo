@@ -6,27 +6,23 @@ This repository is a fork of [ayangweb/BongoCat](https://github.com/ayangweb/Bon
 
 - `upstream` → `ayangweb/BongoCat` (fetch-only, for merging updates)
 - `origin` → `ChHsiching/bongocat-todo` (day-to-day push/pull)
-- Merge upstream: `git fetch upstream && git merge upstream/master`
+- Fetch upstream with `git fetch upstream`. Review compatibility on a development branch before integrating changes.
 - Keep this repo's new code concentrated in standalone directories (`src/plugins/<module>/`, `src/pages/<module>/`); keep changes to upstream files minimal and concentrated (see `docs/adr/0001-plugin-architecture-for-todo.md`).
 
 ## Branch strategy
 
-**Module-level long-lived branches** (decided 2026-07-28; solo fork + continuous upstream tracking):
-
-- `master` —— **mirrors upstream**, updated only via `git merge upstream/master`, **no direct development**. It stays cleanly syncable with upstream at all times.
-- `<module>` (e.g. `todo`) —— **module-level long-lived branch** carrying every ticket of that module from start to finish (e.g. the `todo` branch holds T1-T5 + the Phase 2 radial-menu UI upgrade, since the radial menu replaced the todo menu's presentation and is tightly coupled to it). Day-to-day development commits directly on this branch.
-- Future modules (standalone features such as Android sync) each get their own `<module>` branch; don't pile them into `todo`.
-- Consider merging back to `master` (the integration point) only after a whole module is finished.
-- **Upstream sync**: on `master` run `git fetch upstream && git merge upstream/master`, then switch to the module branch and `git merge master` to bring the upstream updates in (resolve conflicts on the module branch; `master` stays clean).
-- Solo development — no ticket-level feature branches; roll back with `git revert <commit>` (commit messages carrying `Closes #N` keep things traceable).
+- `master` is the fork's integration and release branch. Merge tested milestones with `git merge --no-ff <module>`. Do not develop directly on `master`.
+- `todo` is the long-lived development branch for the current desktop app, including todo and mail. Target its pull requests here. Pushes to `todo` run CI and leave `master` unchanged.
+- Use a separate long-lived branch for a new independent module. Bring integrated changes back with `git merge master` on the module branch.
+- Keep ticket work on the module branch. Use `Closes #N` for related issues and `git revert <commit>` for rollbacks.
 
 ## Versioning policy
 
-- **The fork's version number is independent of upstream**: this repo's version does not follow upstream ayangweb/BongoCat's `1.x.x`; it tracks the fork's own feature milestones.
-- **Single source of truth**: `package.json`'s `version` is the only authority; `src-tauri/tauri.conf.json`'s `version` field is `"../package.json"` (a reference), so editing one place is enough.
+- The fork tracks its own milestones independently of upstream.
+- `package.json` owns the version. Tauri reads it directly. The release hook synchronizes the app crate in `src-tauri/Cargo.toml` and `Cargo.lock`. Verify with `pnpm exec tsx scripts/release.ts --check`.
 - **When merging upstream**: the `version` line in `package.json` will conflict (upstream may bump it) — **keep the fork's version**; don't follow upstream.
-- **Minor bumps map to feature milestones**: `1.2.0` = Phase 1 todo module complete; later major features (radial-menu UI, Android sync) each get their own minor bump. Patch is for bugfixes.
-- **Release**: `pnpm release` (`.release-it.ts` tags `v${version}`); pushing the tag triggers the multi-platform build in `release.yml`.
+- Use a minor bump for a feature milestone and a patch bump for fixes.
+- Prepare the version on the module branch. Tag the merge commit on `master` as `v<version>` to trigger the multi-platform draft build. See [release steps](docs/RELEASE_SETUP.md#5-release).
 
 
 

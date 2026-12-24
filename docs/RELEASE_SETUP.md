@@ -51,13 +51,25 @@ Codeberg 是本仓库的代码镜像目标（替代上游的 Gitee）。
 | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | 解锁私钥 | 第 1 步设的密码（空密码填空串） |
 | `CODEBERG_TOKEN` | codeberg 镜像 workflow 推送 | 第 3 步 |
 
-## 5. 发版
+## 5. Release
 
-secrets 配齐、pubkey 替换后：
+Start on a clean, up-to-date module branch. Set `VERSION` to the new version without the leading `v`. Defer tagging and pushing until the version commit has passed CI.
 
 ```bash
-pnpm release      # .release-it.ts: 打 tag v${version}，after:bump 跑 scripts/release.ts
-git push --follow-tags origin master
-# tag push 触发 release.yml → 多平台构建 → changelogithub 生成 draft release
-# release published 后触发 upgradelink.yml 上报、master push 触发 codeberg 镜像
+git switch todo
+pnpm release "$VERSION" --ci --no-git.tag --no-git.push
+pnpm exec tsx scripts/release.ts --check
+git push origin todo
 ```
+
+After CI passes, merge the tested branch and tag the resulting commit.
+
+```bash
+git switch master
+git merge --ff-only origin/master
+git merge --no-ff todo -m "Merge v$VERSION release"
+git tag -a "v$VERSION" -m "Release $VERSION"
+git push --atomic origin master "refs/tags/v$VERSION"
+```
+
+The tag starts `release.yml`. Check all seven builds, installer signatures and `latest.json` before publishing the draft. A push to `master` triggers the Codeberg mirror. Publishing triggers the Homebrew and AUR updates. Refresh the WinGet manifests from the final Windows installer URLs and SHA-256 digests.

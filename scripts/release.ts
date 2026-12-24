@@ -1,24 +1,35 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { argv } from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-import { name, version } from '../package.json'
+import pkg from '../package.json'
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const manifest = resolve(root, 'src-tauri/Cargo.toml')
+const lock = resolve(root, 'Cargo.lock')
+const toml = readFileSync(manifest, 'utf8')
+const crate = toml.match(/^\[package\]\s+name\s*=\s*"([\w-]+)"/m)?.[1]
+if (!crate)
+  throw new Error('Cannot identify the app crate in src-tauri/Cargo.toml')
 
-(() => {
-  const tomlPath = resolve(__dirname, '..', 'src-tauri', 'Cargo.toml')
-  const lockPath = resolve(__dirname, '..', 'Cargo.lock')
+// Validate both entries before writing either file. The npm and Cargo names differ.
+const entry = new RegExp(`^(name\\s*=\\s*"${crate}"\\s+version\\s*=\\s*")[^"]+"`, 'gm')
+const files = [
+  { path: manifest, content: toml },
+  { path: lock, content: readFileSync(lock, 'utf8') },
+]
 
-  for (const path of [tomlPath, lockPath]) {
-    let content = readFileSync(path, 'utf-8')
+const changes = files.map(({ path, content }) => {
+  if (content.match(entry)?.length !== 1)
+    throw new Error(`Expected exactly one version for ${crate} in ${path}`)
 
-    const regexp = new RegExp(
-      `(name\\s*=\\s*"${name}"\\s*version\\s*=\\s*)"(\\d+\\.\\d+\\.\\d+(-\\w+\\.\\d+)?)"`,
-    )
+  const updated = content.replace(entry, (_, prefix) => `${prefix}${pkg.version}"`)
+  return { path, content, updated }
+}).filter(({ content, updated }) => content !== updated)
 
-    content = content.replace(regexp, `$1"${version}"`)
+if (argv.includes('--check') && changes.length)
+  throw new Error(`Expected ${pkg.version} in ${changes.map(file => file.path).join(', ')}`)
 
-    writeFileSync(path, content)
-  }
-})()
+for (const { path, updated } of changes)
+  writeFileSync(path, updated)

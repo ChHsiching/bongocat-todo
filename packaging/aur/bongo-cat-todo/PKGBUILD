@@ -60,12 +60,8 @@ build() {
 package() {
   cd "$srcdir/bongocat-todo-$pkgver"
 
-  # Release binary (Tauri bin name = "bongo-cat", from Cargo.toml [package].name).
-  # The repo has a workspace Cargo.toml at the root, so cargo emits the release
-  # binary into the workspace-root target/ (NOT src-tauri/target/). This matches
-  # release.yml's rust-cache `workspaces: target` setting.
-  install -Dm755 "target/release/bongo-cat" \
-    "$pkgdir/usr/bin/bongo-cat-todo"
+  # Tauri applies the Linux mainBinaryName even with --no-bundle.
+  install -Dm755 "target/release/$pkgname" "$pkgdir/usr/bin/$pkgname"
 
   # .desktop
   install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/bongo-cat-todo.desktop" <<'EOF'
@@ -76,7 +72,7 @@ Exec=bongo-cat-todo
 Icon=bongo-cat-todo
 Categories=Entertainment;Utility;
 Comment=Tauri 2 desktop pet cat with a todo list and mail notifier
-StartupWMClass=BongoCat Todo
+StartupWMClass=bongo-cat-todo
 Terminal=false
 EOF
 
