@@ -1,45 +1,45 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
 
 PackageIdentifier: ChHsiching.BongoCatTodo
-PackageVersion: 1.4.0
+PackageVersion: 1.5.0
 InstallerType: nullsoft
 ProductCode: BongoCat Todo
-ReleaseDate: 2026-11-08
+ReleaseDate: 2026-12-24
 Installers:
 - Architecture: x86
   Scope: user
-  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.4.0/BongoCat.Todo_1.4.0_x86-setup.exe
-  InstallerSha256: 11C6A4706A80BF9E256682F2CB3C997B21FBE132FCB82EE6B1D900DADCEC48D7
+  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.5.0/BongoCat.Todo_1.5.0_x86-setup.exe
+  InstallerSha256: 7F88D373CF24C32901A8FBAB088B63F5394B968EAB15287D454BCBE4137FC601
   InstallerSwitches:
     Custom: /CurrentUser
 - Architecture: x86
   Scope: machine
-  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.4.0/BongoCat.Todo_1.4.0_x86-setup.exe
-  InstallerSha256: 11C6A4706A80BF9E256682F2CB3C997B21FBE132FCB82EE6B1D900DADCEC48D7
+  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.5.0/BongoCat.Todo_1.5.0_x86-setup.exe
+  InstallerSha256: 7F88D373CF24C32901A8FBAB088B63F5394B968EAB15287D454BCBE4137FC601
   InstallerSwitches:
     Custom: /AllUsers
 - Architecture: x64
   Scope: user
-  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.4.0/BongoCat.Todo_1.4.0_x64-setup.exe
-  InstallerSha256: 9920E66220D0369E51921E4A294F3D7EF95FD1F3312DAED5C8ECA1BFD8155C97
+  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.5.0/BongoCat.Todo_1.5.0_x64-setup.exe
+  InstallerSha256: 25E4A05EB8117AF7BDBC1338625624001CAE78B7ACFE2038E20ECFD1AAF65ADC
   InstallerSwitches:
     Custom: /CurrentUser
 - Architecture: x64
   Scope: machine
-  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.4.0/BongoCat.Todo_1.4.0_x64-setup.exe
-  InstallerSha256: 9920E66220D0369E51921E4A294F3D7EF95FD1F3312DAED5C8ECA1BFD8155C97
+  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.5.0/BongoCat.Todo_1.5.0_x64-setup.exe
+  InstallerSha256: 25E4A05EB8117AF7BDBC1338625624001CAE78B7ACFE2038E20ECFD1AAF65ADC
   InstallerSwitches:
     Custom: /AllUsers
 - Architecture: arm64
   Scope: user
-  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.4.0/BongoCat.Todo_1.4.0_arm64-setup.exe
-  InstallerSha256: E449E86C51BAFCACA13800BD259D0002054404CAACF7BFED01857B375A71BBFB
+  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.5.0/BongoCat.Todo_1.5.0_arm64-setup.exe
+  InstallerSha256: 17D830C53867AD64209D7CD895ED96D12C5997DE924BAFC7B86BCDD7A48459C8
   InstallerSwitches:
     Custom: /CurrentUser
 - Architecture: arm64
   Scope: machine
-  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.4.0/BongoCat.Todo_1.4.0_arm64-setup.exe
-  InstallerSha256: E449E86C51BAFCACA13800BD259D0002054404CAACF7BFED01857B375A71BBFB
+  InstallerUrl: https://github.com/ChHsiching/bongocat-todo/releases/download/v1.5.0/BongoCat.Todo_1.5.0_arm64-setup.exe
+  InstallerSha256: 17D830C53867AD64209D7CD895ED96D12C5997DE924BAFC7B86BCDD7A48459C8
   InstallerSwitches:
     Custom: /AllUsers
 ManifestType: installer
