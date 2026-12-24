@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { Todo, TodoPriority } from '@/plugins/todo'
+import type { Todo, TodoDraft, TodoPriority } from '@/plugins/todo'
 
-import HandDateInput from '../HandDateInput/index.vue'
+import { todoTree } from '@/plugins/todo/utils/tree'
+
 import PaperPanel from '../PaperPanel/index.vue'
 import PawLogo from '../PawLogo/index.vue'
-import PriorityPicker from '../PriorityPicker/index.vue'
-import TodoItem from '../TodoItem/index.vue'
+import TodoBranch from '../TodoBranch/index.vue'
+import TodoForm from '../TodoForm/index.vue'
 import WaveDivider from '../WaveDivider/index.vue'
 
 const { todos } = defineProps<{
@@ -18,68 +19,24 @@ const { todos } = defineProps<{
 const emit = defineEmits<{
   changePriority: [id: string, priority: TodoPriority]
   close: []
-  create: [title: string, dueDate: number | undefined, priority: TodoPriority]
+  create: [draft: TodoDraft]
   remove: [id: string]
   toggle: [id: string]
 }>()
 
 const { t } = useI18n()
 
-const priorityWeight: Record<TodoPriority, number> = { high: 0, medium: 1, low: 2 }
-
-function sortTodos(a: Todo, b: Todo): number {
-  const pDiff = priorityWeight[a.priority] - priorityWeight[b.priority]
-  if (pDiff !== 0)
-    return pDiff
-  if (a.dueDate !== undefined && b.dueDate !== undefined)
-    return a.dueDate - b.dueDate
-  if (a.dueDate !== undefined)
-    return -1
-  if (b.dueDate !== undefined)
-    return 1
-  return a.createdAt - b.createdAt
-}
-
-const pendingTodos = computed(() => todos.filter(todo => !todo.completed).sort(sortTodos))
-const completedTodos = computed(() => todos.filter(todo => todo.completed).sort(sortTodos))
-
+const tree = computed(() => todoTree(todos))
+const pendingCount = computed(() => tree.value.roots.filter(todo => todo.status === 'pending').length)
+const labels = computed(() => ({
+  'in-progress': t('plugins.todo.labels.sectionInProgress'),
+  'pending': t('plugins.todo.labels.sectionPending'),
+  'completed': t('plugins.todo.labels.sectionCompleted'),
+}))
 const showAddInput = ref(false)
-const newTitle = ref('')
-const newPriority = ref<TodoPriority>('medium')
-const newDueDate = ref<number | undefined>(undefined)
-const addInputEl = ref<HTMLInputElement | null>(null)
-const dateInputEl = ref<InstanceType<typeof HandDateInput> | null>(null)
 
-async function focusAddInput() {
-  await nextTick()
-  addInputEl.value?.focus()
-}
-
-function handleAdd() {
-  const title = newTitle.value.trim()
-  if (!title)
-    return
-  emit('create', title, newDueDate.value, newPriority.value)
-  resetAddForm()
-}
-
-function handleCancelAdd() {
-  resetAddForm()
-}
-
-function handleDateEnter() {
-  if (newTitle.value.trim()) {
-    handleAdd()
-  } else {
-    focusAddInput()
-  }
-}
-
-function resetAddForm() {
-  newTitle.value = ''
-  newPriority.value = 'medium'
-  newDueDate.value = undefined
-  dateInputEl.value?.reset()
+function handleAdd(draft: TodoDraft) {
+  emit('create', draft)
   showAddInput.value = false
 }
 </script>
@@ -116,46 +73,35 @@ function resetAddForm() {
     </div>
 
     <div class="panel-scroll">
+      <!-- One keyed list keeps a branch and its draft mounted across status changes. -->
       <div
-        v-if="pendingTodos.length"
-        class="section-label"
+        v-if="tree.roots.length"
+        class="todo-list"
       >
-        <span>{{ t('plugins.todo.labels.sectionPending') }} · {{ pendingTodos.length }}</span>
-        <WaveDivider />
-      </div>
-
-      <div class="todo-list">
-        <TodoItem
-          v-for="todo in pendingTodos"
+        <template
+          v-for="(todo, index) in tree.roots"
           :key="todo.id"
-          :todo="todo"
-          @change-priority="(id, priority) => emit('changePriority', id, priority)"
-          @remove="emit('remove', $event)"
-          @toggle="emit('toggle', $event)"
-        />
+        >
+          <div
+            v-if="todo.status !== tree.roots[index - 1]?.status"
+            class="section-label"
+            :data-section="todo.status"
+          >
+            <span>{{ labels[todo.status] }}<template v-if="todo.status === 'pending'"> · {{ pendingCount }}</template></span>
+            <WaveDivider />
+          </div>
+          <TodoBranch
+            :children-by-parent="tree.children"
+            :todo="todo"
+            @change-priority="(id, priority) => emit('changePriority', id, priority)"
+            @create="emit('create', $event)"
+            @remove="emit('remove', $event)"
+            @toggle="emit('toggle', $event)"
+          />
+        </template>
       </div>
-
       <div
-        v-if="completedTodos.length"
-        class="section-label"
-      >
-        <span>{{ t('plugins.todo.labels.sectionCompleted') }}</span>
-        <WaveDivider />
-      </div>
-
-      <div class="todo-list">
-        <TodoItem
-          v-for="todo in completedTodos"
-          :key="todo.id"
-          :todo="todo"
-          @change-priority="(id, priority) => emit('changePriority', id, priority)"
-          @remove="emit('remove', $event)"
-          @toggle="emit('toggle', $event)"
-        />
-      </div>
-
-      <div
-        v-if="!todos.length"
+        v-else
         class="empty-hint"
       >
         {{ t('plugins.todo.labels.emptyHint') }}
@@ -166,49 +112,16 @@ function resetAddForm() {
       class="panel-footer"
       data-tauri-drag-region
     >
-      <div
+      <TodoForm
         v-if="showAddInput"
-        class="add-form"
-      >
-        <input
-          ref="addInputEl"
-          v-model="newTitle"
-          class="add-input"
-          :placeholder="t('plugins.todo.labels.addTodoPlaceholder')"
-          type="text"
-          @keydown.enter.prevent="handleAdd"
-          @keydown.esc.prevent="handleCancelAdd"
-        >
-        <div class="add-controls">
-          <PriorityPicker v-model="newPriority" />
-          <HandDateInput
-            ref="dateInputEl"
-            @change="newDueDate = $event"
-            @enter="handleDateEnter"
-          />
-        </div>
-        <div class="add-actions">
-          <button
-            class="confirm-btn"
-            type="button"
-            @click="handleAdd"
-          >
-            {{ t('plugins.todo.labels.confirmAddButton') }}
-          </button>
-          <button
-            class="cancel-btn"
-            type="button"
-            @click="handleCancelAdd"
-          >
-            {{ t('plugins.todo.labels.cancelAddButton') }}
-          </button>
-        </div>
-      </div>
+        @cancel="showAddInput = false"
+        @submit="handleAdd"
+      />
       <button
         v-else
         class="add-btn"
         type="button"
-        @click="(showAddInput = true), focusAddInput()"
+        @click="showAddInput = true"
       >
         ＋ {{ t('plugins.todo.labels.addTodoButton') }}
       </button>
@@ -317,76 +230,5 @@ function resetAddForm() {
 
 .add-btn:hover {
   color: var(--pink-deep);
-}
-
-.add-form {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.add-input {
-  width: 100%;
-  padding: 10px 14px;
-  background: color-mix(in srgb, var(--pink) 8%, var(--paper));
-  border: none;
-  outline: none;
-  border-radius: 12px;
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ink);
-  box-sizing: border-box;
-}
-
-.add-input::placeholder {
-  color: var(--ink-faint);
-}
-
-.add-input:focus {
-  background: color-mix(in srgb, var(--pink) 14%, var(--paper));
-}
-
-.add-controls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.add-actions {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-}
-
-.confirm-btn,
-.cancel-btn {
-  padding: 6px 16px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  transition: color 0.2s;
-}
-
-.confirm-btn {
-  color: var(--pink-deep);
-}
-
-.confirm-btn:hover {
-  color: var(--red-ink);
-}
-
-.cancel-btn {
-  color: var(--ink-faint);
-}
-
-.cancel-btn:hover {
-  color: var(--ink-soft);
 }
 </style>

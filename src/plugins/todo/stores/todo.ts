@@ -2,14 +2,24 @@ import { nanoid } from 'nanoid'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
-export type TodoPriority = 'low' | 'medium' | 'high'
+import { TODO_STATUS_NEXT } from '../utils/status'
+import { groupTodos, TODO_MAX_DEPTH, todoDepth } from '../utils/tree'
 
-export interface Todo {
-  id: string
+export type TodoPriority = 'low' | 'medium' | 'high'
+export type TodoStatus = 'pending' | 'in-progress' | 'completed'
+
+export interface TodoDraft {
   title: string
-  completed: boolean
   priority: TodoPriority
+  parentId?: string
   dueDate?: number
+}
+
+export interface Todo extends TodoDraft {
+  id: string
+  status: TodoStatus
+  /** @deprecated Read only when migrating pre-tristate records. */
+  completed?: boolean
   createdAt: number
   updatedAt: number
   deviceId: string
@@ -29,10 +39,42 @@ export interface Todo {
  */
 export const useTodoStore = defineStore('todo', () => {
   const todos = ref<Todo[]>([])
+  const migrated = ref(false)
 
   const visibleTodos = computed(() => {
     return todos.value.filter(todo => todo.deletedAt === undefined)
   })
+
+  const init = () => {
+    if (migrated.value)
+      return
+
+    for (const todo of todos.value) {
+      if (todo.completed === undefined)
+        continue
+      todo.status ??= todo.completed ? 'completed' : 'pending'
+      delete todo.completed
+    }
+    migrated.value = true
+  }
+
+  const insertTodo = (draft: TodoDraft, deviceId: string, now: number): Todo => {
+    const todo: Todo = {
+      id: nanoid(),
+      title: draft.title.trim(),
+      status: 'pending',
+      priority: draft.priority,
+      createdAt: now,
+      updatedAt: now,
+      deviceId,
+    }
+    if (draft.parentId !== undefined)
+      todo.parentId = draft.parentId
+    if (draft.dueDate !== undefined)
+      todo.dueDate = draft.dueDate
+    todos.value.push(todo)
+    return todo
+  }
 
   const createTodo = (
     title: string,
@@ -40,29 +82,33 @@ export const useTodoStore = defineStore('todo', () => {
     now: number = Date.now(),
     dueDate?: number,
     priority: TodoPriority = 'medium',
-  ): Todo => {
-    const trimmed = title.trim()
+  ): Todo => insertTodo({ title, dueDate, priority }, deviceId, now)
 
-    const todo: Todo = {
-      id: nanoid(),
-      title: trimmed,
-      completed: false,
-      priority,
-      createdAt: now,
-      updatedAt: now,
-      deviceId,
-    }
+  /**
+   * Add a direct child. Priority and due date are inherited unless explicitly overridden;
+   * `{ dueDate: undefined }` clears an inherited date. Invalid/deleted parents and nesting
+   * beyond four levels are rejected.
+   */
+  const createChildTodo = (
+    parentId: string,
+    title: string,
+    deviceId: string,
+    now: number = Date.now(),
+    defaults: Partial<Pick<TodoDraft, 'dueDate' | 'priority'>> = {},
+  ): Todo | undefined => {
+    const parent = todos.value.find(todo => todo.id === parentId && todo.deletedAt === undefined)
+    if (!title.trim() || !parent || todoDepth(todos.value, parent.id) >= TODO_MAX_DEPTH)
+      return
 
-    if (dueDate !== undefined) {
-      todo.dueDate = dueDate
-    }
-
-    todos.value.push(todo)
-
-    return todo
+    return insertTodo({
+      title,
+      parentId,
+      priority: defaults.priority ?? parent.priority,
+      dueDate: 'dueDate' in defaults ? defaults.dueDate : parent.dueDate,
+    }, deviceId, now)
   }
 
-  const updateTodo = (id: string, patch: Partial<Pick<Todo, 'title' | 'completed' | 'priority' | 'dueDate'>>, now: number = Date.now()) => {
+  const updateTodo = (id: string, patch: Partial<Pick<Todo, 'title' | 'status' | 'priority' | 'dueDate'>>, now: number = Date.now()) => {
     const todo = todos.value.find(item => item.id === id)
 
     if (!todo) {
@@ -79,19 +125,26 @@ export const useTodoStore = defineStore('todo', () => {
       return
     }
 
-    todo.completed = !todo.completed
+    todo.status = TODO_STATUS_NEXT[todo.status]
     todo.updatedAt = now
   }
 
   const softDeleteTodo = (id: string, now: number = Date.now()) => {
-    const todo = todos.value.find(item => item.id === id)
-
-    if (!todo) {
+    const root = todos.value.find(item => item.id === id)
+    if (!root || root.deletedAt !== undefined)
       return
-    }
 
-    todo.deletedAt = now
-    todo.updatedAt = now
+    const { children } = groupTodos(todos.value)
+    const pending = [root]
+    while (pending.length) {
+      const current = pending.pop()!
+      if (current.deletedAt !== undefined)
+        continue
+      current.deletedAt = now
+      current.updatedAt = now
+      for (const child of children.get(current.id) ?? [])
+        pending.push(child)
+    }
   }
 
   /**
@@ -117,8 +170,11 @@ export const useTodoStore = defineStore('todo', () => {
 
   return {
     todos,
+    migrated,
+    init,
     visibleTodos,
     createTodo,
+    createChildTodo,
     updateTodo,
     toggleTodo,
     softDeleteTodo,

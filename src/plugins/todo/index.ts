@@ -15,7 +15,7 @@ import { startReminder } from './stores/reminder'
 export { useDeviceStore } from './stores/device'
 export { useReminderStore } from './stores/reminderStore'
 export { useTodoStore } from './stores/todo'
-export type { Todo, TodoPriority } from './stores/todo'
+export type { Todo, TodoDraft, TodoPriority, TodoStatus } from './stores/todo'
 
 interface SetupTodoPluginArgs {
   todoStore: ReturnType<typeof useTodoStore>
@@ -32,6 +32,7 @@ interface SetupTodoPluginArgs {
  *
  * Must be called in App.vue's onMounted, after the other stores' `$tauri.start()`:
  * - `$tauri.start()` loads the persisted JSON (todo list + deviceId), preserved across restarts.
+ * - `todoStore.init()` upgrades persisted checkboxes before checking reminders.
  * - `deviceStore.init()` idempotently generates deviceId after loading (an existing value is not overwritten).
  * - `startReminder()` starts in the main window only (App.vue mounts in all windows; multiple windows would trigger duplicates).
  *
@@ -46,6 +47,7 @@ export async function setupTodoPlugin({ todoStore, deviceStore, reminderStore, m
   await todoStore.$tauri.start()
   await deviceStore.$tauri.start()
   await reminderStore.$tauri.start()
+  todoStore.init()
   deviceStore.init()
 
   if (windowLabel === WINDOW_LABEL.MAIN) {
