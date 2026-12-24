@@ -27,13 +27,12 @@ describe('v1 store migration', () => {
 
   it('does not overwrite valid v2 states and is idempotent', () => {
     const store = useTodoStore()
-    store.todos.push(legacy('open', false), legacy('done', true))
+    store.todos.push(legacy('open', false, { status: 'in-progress' }), legacy('done', true))
     store.init()
-    store.toggleTodo('open', 2000)
     store.toggleTodo('done', 3000)
     store.init()
     expect(store.todos.map(item => [item.id, item.status])).toEqual([['open', 'in-progress'], ['done', 'pending']])
-    expect(store.todos.map(item => item.updatedAt)).toEqual([2000, 3000])
+    expect(store.todos.map(item => item.updatedAt)).toEqual([100, 3000])
   })
 
   it('persists the migration flag and restores the current status on a fresh load', () => {
@@ -49,13 +48,5 @@ describe('v1 store migration', () => {
     restored.init()
     expect(restored.visibleTodos.map(item => item.status)).toEqual(['in-progress'])
     expect(restored.todos[1]).toMatchObject({ deletedAt: 70, status: 'completed' })
-  })
-
-  it('preserves a parentless v1 completed item', () => {
-    const store = useTodoStore()
-    store.todos.push(legacy('done', true))
-    store.init()
-    store.toggleTodo('done', 2000)
-    expect(store.todos[0]!.status).toBe('pending')
   })
 })

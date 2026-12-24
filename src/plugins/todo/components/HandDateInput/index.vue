@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import { runInputShortcut } from '@/plugins/todo/utils/input'
+
 import HandClock from '../HandClock/index.vue'
 
 /**
@@ -102,6 +104,7 @@ function onMinuteInput() {
   <div
     class="date-row"
     data-tauri-drag-region
+    @keydown.enter="runInputShortcut($event, () => emit('enter'))"
   >
     <span class="icon-deco">
       <HandClock />
@@ -115,7 +118,6 @@ function onMinuteInput() {
       type="text"
       @focus="onFocusFillNow"
       @input="onYearInput"
-      @keydown.enter.prevent="emit('enter')"
     >
     <span class="num-sep">-</span>
     <input
@@ -127,7 +129,6 @@ function onMinuteInput() {
       type="text"
       @focus="onFocusFillNow"
       @input="onMonthInput"
-      @keydown.enter.prevent="emit('enter')"
     >
     <span class="num-sep">-</span>
     <input
@@ -139,7 +140,6 @@ function onMinuteInput() {
       type="text"
       @focus="onFocusFillNow"
       @input="onDayInput"
-      @keydown.enter.prevent="emit('enter')"
     >
     <span class="date-gap" />
     <input
@@ -151,7 +151,6 @@ function onMinuteInput() {
       type="text"
       @focus="onFocusFillNow"
       @input="onHourInput"
-      @keydown.enter.prevent="emit('enter')"
     >
     <span class="num-sep">:</span>
     <input
@@ -163,7 +162,6 @@ function onMinuteInput() {
       type="text"
       @focus="onFocusFillNow"
       @input="onMinuteInput"
-      @keydown.enter.prevent="emit('enter')"
     >
   </div>
 </template>

@@ -10,13 +10,15 @@ export type TodoStatus = 'pending' | 'in-progress' | 'completed'
 
 export interface TodoDraft {
   title: string
-  priority: TodoPriority
+  priority?: TodoPriority
   parentId?: string
+  /** Omit to inherit from the parent, or pass undefined to clear the date. */
   dueDate?: number
 }
 
 export interface Todo extends TodoDraft {
   id: string
+  priority: TodoPriority
   status: TodoStatus
   /** @deprecated Read only when migrating pre-tristate records. */
   completed?: boolean
@@ -58,54 +60,34 @@ export const useTodoStore = defineStore('todo', () => {
     migrated.value = true
   }
 
-  const insertTodo = (draft: TodoDraft, deviceId: string, now: number): Todo => {
+  const createTodo = (draft: TodoDraft, deviceId: string, now = Date.now()): Todo | undefined => {
+    const title = draft.title.trim()
+    if (!title)
+      return
+
+    let parent: Todo | undefined
+    if (draft.parentId !== undefined) {
+      parent = todos.value.find(todo => todo.id === draft.parentId && todo.deletedAt === undefined)
+      if (!parent || todoDepth(todos.value, parent.id) >= TODO_MAX_DEPTH)
+        return
+    }
+
+    const dueDate = 'dueDate' in draft ? draft.dueDate : parent?.dueDate
     const todo: Todo = {
       id: nanoid(),
-      title: draft.title.trim(),
+      title,
       status: 'pending',
-      priority: draft.priority,
+      priority: draft.priority ?? parent?.priority ?? 'medium',
       createdAt: now,
       updatedAt: now,
       deviceId,
     }
-    if (draft.parentId !== undefined)
-      todo.parentId = draft.parentId
-    if (draft.dueDate !== undefined)
-      todo.dueDate = draft.dueDate
+    if (parent)
+      todo.parentId = parent.id
+    if (dueDate !== undefined)
+      todo.dueDate = dueDate
     todos.value.push(todo)
     return todo
-  }
-
-  const createTodo = (
-    title: string,
-    deviceId: string,
-    now: number = Date.now(),
-    dueDate?: number,
-    priority: TodoPriority = 'medium',
-  ): Todo => insertTodo({ title, dueDate, priority }, deviceId, now)
-
-  /**
-   * Add a direct child. Priority and due date are inherited unless explicitly overridden;
-   * `{ dueDate: undefined }` clears an inherited date. Invalid/deleted parents and nesting
-   * beyond four levels are rejected.
-   */
-  const createChildTodo = (
-    parentId: string,
-    title: string,
-    deviceId: string,
-    now: number = Date.now(),
-    defaults: Partial<Pick<TodoDraft, 'dueDate' | 'priority'>> = {},
-  ): Todo | undefined => {
-    const parent = todos.value.find(todo => todo.id === parentId && todo.deletedAt === undefined)
-    if (!title.trim() || !parent || todoDepth(todos.value, parent.id) >= TODO_MAX_DEPTH)
-      return
-
-    return insertTodo({
-      title,
-      parentId,
-      priority: defaults.priority ?? parent.priority,
-      dueDate: 'dueDate' in defaults ? defaults.dueDate : parent.dueDate,
-    }, deviceId, now)
   }
 
   const updateTodo = (id: string, patch: Partial<Pick<Todo, 'title' | 'status' | 'priority' | 'dueDate'>>, now: number = Date.now()) => {
@@ -174,7 +156,6 @@ export const useTodoStore = defineStore('todo', () => {
     init,
     visibleTodos,
     createTodo,
-    createChildTodo,
     updateTodo,
     toggleTodo,
     softDeleteTodo,

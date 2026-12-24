@@ -221,11 +221,8 @@ useTauriListen(LISTEN_KEY.SHOW_TODO_MINI, async () => {
   shown.value = true
 })
 
-function handleCreate({ parentId, title, dueDate, priority }: TodoDraft) {
-  if (parentId)
-    todoStore.createChildTodo(parentId, title, deviceStore.deviceId, Date.now(), { dueDate, priority })
-  else
-    todoStore.createTodo(title, deviceStore.deviceId, Date.now(), dueDate, priority)
+function handleCreate(draft: TodoDraft) {
+  todoStore.createTodo(draft, deviceStore.deviceId)
 }
 
 function handleChangePriority(id: string, priority: TodoPriority) {

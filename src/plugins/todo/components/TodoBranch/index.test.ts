@@ -86,44 +86,29 @@ describe('todoPanel hierarchy', () => {
       todo('Grandchild A1a', { parentId: 'Child A1' }),
     ])
 
-    const roots = wrapper.findAll('.todo-list > .todo-branch')
-    expect(roots).toHaveLength(2)
-    expect(wrapper.find('.todo-children').exists()).toBe(false)
+    const titles = () => wrapper.findAll('.todo-title').map(node => node.text())
 
-    await roots[0].find('[aria-label="展开子待办"]').trigger('click')
-    expect(roots[0].text()).toContain('Child A1')
-    expect(roots[0].text()).not.toContain('Child B1')
-    expect(roots[0].text()).not.toContain('Grandchild A1a')
-    expect(roots[1].find('.todo-children').exists()).toBe(false)
-
-    const child = roots[0].find('.todo-children > .todo-branch')
-    await child.find('[aria-label="展开子待办"]').trigger('click')
-    expect(child.text()).toContain('Grandchild A1a')
-    expect(roots[0].text()).not.toContain('Parent B')
+    await wrapper.get('[aria-label="展开子待办"]').trigger('click')
+    expect(titles()).toEqual(['Parent A', 'Child A1', 'Parent B'])
+    await wrapper.get('[aria-label="展开子待办"]').trigger('click')
+    expect(titles()).toEqual(['Parent A', 'Child A1', 'Grandchild A1a', 'Parent B'])
     wrapper.unmount()
   })
 
-  it('offers no add button at the fourth level, but still shows existing children', async () => {
+  it('only offers creation on the first three levels, even when deeper records exist', async () => {
     const wrapper = mountPanel([
       todo('L1'),
       todo('L2', { parentId: 'L1' }),
       todo('L3', { parentId: 'L2' }),
       todo('L4', { parentId: 'L3' }),
-      todo('L4 child?', { parentId: 'L4' }),
+      todo('Existing subtask', { parentId: 'L4' }),
     ])
 
-    let branch = wrapper.find('.todo-list > .todo-branch')
-    await branch.find('[aria-label="展开子待办"]').trigger('click')
-
-    for (let level = 1; level < 4; level++) {
-      branch = branch.find(':scope > .todo-children > .todo-branch')
-      await branch.find('[aria-label="展开子待办"]').trigger('click')
+    for (let level = 1; level <= 4; level++) {
+      await wrapper.get('[aria-label="展开子待办"]').trigger('click')
+      expect(wrapper.findAll('.child-add-btn')).toHaveLength(Math.min(level, 3))
     }
-
-    expect(branch.text()).toContain('L4')
-    expect(branch.text()).toContain('L4 child?')
-    expect(branch.find('.child-add-btn').exists()).toBe(false)
-    expect(branch.find('.add-input').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Existing subtask')
     wrapper.unmount()
   })
 })

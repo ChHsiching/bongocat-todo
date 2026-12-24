@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 
 import type { Todo, TodoDraft, TodoPriority } from '@/plugins/todo'
 
+import { runInputShortcut } from '@/plugins/todo/utils/input'
+
 import HandDateInput from '../HandDateInput/index.vue'
 import PriorityPicker from '../PriorityPicker/index.vue'
 
@@ -48,8 +50,8 @@ function focusTitle() {
       class="add-input"
       :placeholder="parent ? t('plugins.todo.labels.addChildTodoPlaceholder') : t('plugins.todo.labels.addTodoPlaceholder')"
       type="text"
-      @keydown.enter.prevent="submit"
-      @keydown.esc.prevent="emit('cancel')"
+      @keydown.enter="runInputShortcut($event, submit)"
+      @keydown.esc="runInputShortcut($event, () => emit('cancel'))"
     >
     <div class="add-controls">
       <PriorityPicker v-model="newPriority" />

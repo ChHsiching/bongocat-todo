@@ -28,30 +28,59 @@ afterEach(() => {
 function setup() {
   const pinia = createPinia()
   const store = useTodoStore(pinia)
-  store.createTodo('Other task', 'dev', 100)
-  const parent = store.createTodo('Publish', 'dev', 200)
+  store.createTodo({ title: 'Other task' }, 'dev', 100)
+  const parent = store.createTodo({ title: 'Publish' }, 'dev', 200)!
   const i18n = createI18n({ legacy: false, locale: 'zh-CN', messages: { 'zh-CN': zhCN } })
   const page = mount(TodoPage, { attachTo: document.body, global: { plugins: [pinia, i18n] } })
   unmount = () => page.unmount()
   return { page, store, parent }
 }
 
-it('submits a root draft from the panel', async () => {
+function composingKey(key: string) {
+  return new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true, cancelable: true })
+}
+
+it.each(['Enter', 'Escape'])('leaves %s to the IME while entering a subtask', async (key) => {
+  const { page, store, parent } = setup()
+  await page.findAll('[aria-label="展开子待办"]')[1]!.trigger('click')
+  await page.get('.child-add-btn').trigger('click')
+  const input = page.get('.add-input')
+  await input.setValue('剪辑')
+  const event = composingKey(key)
+  input.element.dispatchEvent(event)
+  await flushPromises()
+
+  expect(store.visibleTodos).toHaveLength(2)
+  expect(page.get<HTMLInputElement>('.add-input').element.value).toBe('剪辑')
+  expect(event.defaultPrevented).toBe(false)
+
+  await input.setValue('剪辑视频')
+  await input.trigger('keydown', { key: 'Enter' })
+  expect(store.visibleTodos).toHaveLength(3)
+  expect(store.visibleTodos[2]).toMatchObject({ title: '剪辑视频', parentId: parent.id })
+})
+
+it('submits a root draft from the date field only after composition ends', async () => {
   const { page, store } = setup()
   await page.get('.add-btn').trigger('click')
   await page.get('.add-input').setValue('  New task  ')
-  await page.get('.confirm-btn').trigger('click')
+  const date = page.get('.num-input')
+  date.element.dispatchEvent(composingKey('Enter'))
+  expect(store.visibleTodos).toHaveLength(2)
+  await date.trigger('keydown', { key: 'Enter' })
   expect(store.visibleTodos).toHaveLength(3)
   expect(store.visibleTodos[2]).toMatchObject({ title: 'New task', status: 'pending' })
   expect(store.visibleTodos[2]!.parentId).toBeUndefined()
 })
 
-it('still creates a top-level task from quick add', async () => {
+it('submits quick add only after composition ends', async () => {
   windowSize.height = 130
   const { page, store } = setup()
   await flushPromises()
   const input = page.get('.title-input')
   await input.setValue('Quick task')
+  input.element.dispatchEvent(composingKey('Enter'))
+  expect(store.visibleTodos).toHaveLength(2)
   await input.trigger('keydown', { key: 'Enter' })
   expect(store.visibleTodos).toHaveLength(3)
   expect(store.visibleTodos[2]).toMatchObject({ title: 'Quick task', status: 'pending' })
@@ -60,7 +89,7 @@ it('still creates a top-level task from quick add', async () => {
 
 it('preserves the child draft when the parent changes sections and submits it once', async () => {
   const { page, store, parent } = setup()
-  const row = page.findAll('.todo-list > .todo-branch')[1]!
+  const row = page.findAll('.todo-branch')[1]!
   await row.get('.toggle-btn').trigger('click')
   await row.get('.child-add-btn').trigger('click')
   await row.get('.add-input').setValue('Design cover')

@@ -9,7 +9,6 @@ const { status = 'pending' } = defineProps<{
 <template>
   <svg
     class="hand-checkbox"
-    :data-status="status"
     viewBox="0 0 24 24"
   >
     <path

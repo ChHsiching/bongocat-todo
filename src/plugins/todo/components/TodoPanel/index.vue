@@ -85,7 +85,6 @@ function handleAdd(draft: TodoDraft) {
           <div
             v-if="todo.status !== tree.roots[index - 1]?.status"
             class="section-label"
-            :data-section="todo.status"
           >
             <span>{{ labels[todo.status] }}<template v-if="todo.status === 'pending'"> · {{ pendingCount }}</template></span>
             <WaveDivider />

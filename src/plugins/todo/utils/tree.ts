@@ -6,7 +6,7 @@ export const TODO_MAX_DEPTH = 4
 const priorityWeight: Record<TodoPriority, number> = { high: 0, medium: 1, low: 2 }
 const statusWeight: Record<TodoStatus, number> = { 'in-progress': 0, 'pending': 1, 'completed': 2 }
 
-export function compareTodos(a: Todo, b: Todo): number {
+function compareTodos(a: Todo, b: Todo): number {
   const sDiff = statusWeight[a.status] - statusWeight[b.status]
   if (sDiff !== 0)
     return sDiff

@@ -156,7 +156,6 @@ function startOfDay(ts: number): number {
       :aria-description="t('plugins.todo.labels.checkboxHint', { status: statusLabel })"
       :aria-label="`${statusLabel}: ${todo.title}`"
       class="checkbox-wrap"
-      :data-status="todo.status"
       role="button"
       tabindex="0"
       :title="`${statusLabel} · ${t('plugins.todo.labels.checkboxCycleHint')}`"

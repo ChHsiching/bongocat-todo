@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 
 import type { TodoDraft, TodoPriority } from '@/plugins/todo'
 
+import { runInputShortcut } from '@/plugins/todo/utils/input'
+
 import HandDateInput from '../HandDateInput/index.vue'
 import PawLogo from '../PawLogo/index.vue'
 import PriorityPicker from '../PriorityPicker/index.vue'
@@ -201,8 +203,8 @@ function clearTimers() {
             :placeholder="t('plugins.todo.labels.miniPlaceholder')"
             type="text"
             @input="markTyping"
-            @keydown.enter.prevent="handleSubmit"
-            @keydown.esc.prevent="handleClose"
+            @keydown.enter="runInputShortcut($event, handleSubmit)"
+            @keydown.esc="runInputShortcut($event, handleClose)"
           >
         </div>
 

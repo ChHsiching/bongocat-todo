@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Todo, TodoPriority, TodoStatus } from '@/plugins/todo'
 
-import { compareTodos, todoTree } from './tree'
+import { todoTree } from './tree'
 
 function todo(status: TodoStatus, priority: TodoPriority, dueDate?: number, createdAt = 100): Todo {
   return {
@@ -17,52 +17,43 @@ function todo(status: TodoStatus, priority: TodoPriority, dueDate?: number, crea
   }
 }
 
-describe('compareTodos', () => {
-  it('orders statuses in-progress, pending, completed', () => {
-    const statuses: TodoStatus[] = ['completed', 'pending', 'in-progress', 'pending', 'completed', 'in-progress']
+describe('todoTree', () => {
+  it('orders sections without rearranging the source list', () => {
+    const done = todo('completed', 'high')
+    const open = todo('pending', 'medium')
+    const doing = todo('in-progress', 'low')
+    const input = [done, doing, open]
 
-    expect(statuses.map(status => todo(status, 'low')).sort(compareTodos).map(item => item.status))
-      .toEqual(['in-progress', 'in-progress', 'pending', 'pending', 'completed', 'completed'])
+    expect(todoTree(input).roots).toEqual([doing, open, done])
+    expect(input).toEqual([done, doing, open])
   })
 
-  it('orders each status by high, medium, low priority', () => {
-    const priorities: TodoPriority[] = ['low', 'high', 'medium', 'high', 'low', 'medium']
+  it('orders in-progress roots by creation time but in-progress siblings by priority', () => {
+    const first = todo('in-progress', 'low', undefined, 100)
+    const second = todo('in-progress', 'high', 500, 200)
+    const low = { ...first, id: 'low', parentId: first.id }
+    const high = { ...second, id: 'high', parentId: first.id }
+    const later = { ...high, id: 'later', dueDate: 600, createdAt: 100 }
+    const pending = { ...todo('pending', 'high'), parentId: first.id }
+    const done = { ...todo('completed', 'high'), parentId: first.id }
 
-    expect(priorities.map(priority => todo('pending', priority)).sort(compareTodos).map(item => item.priority))
-      .toEqual(['high', 'high', 'medium', 'medium', 'low', 'low'])
+    const tree = todoTree([second, done, pending, low, later, high, first])
+
+    expect(tree.roots).toEqual([first, second])
+    expect(tree.children.get(first.id)).toEqual([high, later, low, pending, done])
   })
 
-  it('prioritises status over priority and priority over due date', () => {
-    const items = [
-      todo('pending', 'high', 1),
-      todo('in-progress', 'low', 10_000),
-      todo('completed', 'high', 1),
-      todo('pending', 'high', 5),
-    ]
-    expect(items.sort(compareTodos).map(item => [item.status, item.priority, item.dueDate]))
-      .toEqual([['in-progress', 'low', 10_000], ['pending', 'high', 1], ['pending', 'high', 5], ['completed', 'high', 1]])
-  })
+  it('sorts by priority, then deadline and creation time, with undated peers last', () => {
+    const high = todo('pending', 'high')
+    const low = todo('pending', 'low', 1)
+    const earlier = todo('pending', 'medium', 50, 100)
+    const later = todo('pending', 'medium', 50, 200)
+    const next = todo('pending', 'medium', 80, 50)
+    const undated = todo('pending', 'medium', undefined, 10)
+    const last = todo('pending', 'medium', undefined, 20)
 
-  it('puts dated before undated within a status/priority group, then oldest first', () => {
-    const items = [
-      todo('pending', 'medium', undefined, 100),
-      todo('pending', 'medium', undefined, 200),
-      todo('pending', 'medium', 50, 100),
-      todo('pending', 'medium', 80, 50),
-    ]
-    expect(items.sort(compareTodos).map(item => [item.dueDate, item.createdAt])).toEqual([[50, 100], [80, 50], [undefined, 100], [undefined, 200]])
-  })
+    const tree = todoTree([last, undated, low, next, later, earlier, high])
 
-  it('breaks equal deadlines by creation time', () => {
-    const later = todo('pending', 'medium', 500, 200)
-    const earlier = todo('pending', 'medium', 500, 100)
-    expect([later, earlier].sort(compareTodos)).toEqual([earlier, later])
-  })
-
-  it('does not mutate the list while sorting', () => {
-    const input = [todo('completed', 'low'), todo('in-progress', 'low'), todo('pending', 'low')]
-    const ids = input.map(item => item.id)
-    expect(todoTree(input).roots.map(item => item.id)).toEqual([ids[1], ids[2], ids[0]])
-    expect(input.map(item => item.id)).toEqual(ids)
+    expect(tree.roots).toEqual([high, earlier, later, next, undated, last, low])
   })
 })
