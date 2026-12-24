@@ -100,7 +100,7 @@ export async function setupMailPlugin({ mailAccountStore, mailNotificationStore,
   // Reason: the offline catch-up fetch runs immediately after the Rust connection is established and emits mail://new-mail;
   // if the frontend listen is not yet registered (listen returns a Promise that wasn't awaited), the caught-up mails get dropped.
   await listen<NewMailPayload>(MAIL_EVENT.NEW_MAIL, ({ payload }) => {
-    const inserted = mailNotificationStore.upsertMail(payload, payload.uid)
+    const inserted = mailNotificationStore.upsertMail(payload)
     if (!mailSettingsStore.bubbleEnabled) {
       return
     }
