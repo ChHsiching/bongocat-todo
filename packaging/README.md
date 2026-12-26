@@ -25,16 +25,20 @@ packaging/
 
 ### Versioning
 
-`pkgver` / `cask version` are the **single source of truth** in
-`package.json`. CI reads `version` from `package.json` (matches the `v*` tag
-that triggered the release) and substitutes it into every recipe. Never edit
-the version in these files manually unless you're testing locally.
+`package.json` owns the app version. CI uses the corresponding release tag
+for both `pkgver` and the Cask version.
+
+For an AUR-only fix, set the affected template's `pkgver` to the published
+version and increment `pkgrel`. Run the packaging workflow on `master` with
+the existing tag. Repeated runs preserve that revision. A different release
+tag starts at `pkgrel=1`.
 
 ### Checksums
 
 All `sha256sums` / `sha256` entries are **placeholders** (64 zero-hex chars).
-CI computes the real SHA256 from the actual GitHub Release assets at publish
-time and rewrites them. This keeps the templates stable across releases.
+CI reads asset digests from GitHub and hashes the tagged source archive and
+its `LICENSE`. The binary package downloads the same license separately
+because the Debian bundle omits it.
 
 ### Two AUR packages
 
@@ -45,8 +49,9 @@ Per AUR convention we ship two packages:
 | `bongo-cat-todo` | Compiles from GitHub source tarball (`pnpm tauri build`) | You want to audit the build or run a custom toolchain |
 | `bongo-cat-todo-bin` | Unpacks the official `.deb` from GitHub Releases | You want fast install, trust the release artifacts |
 
-Both `conflicts` + `provides` `bongo-cat-todo`, so `pacman` refuses to install
-both simultaneously.
+The binary package provides `bongo-cat-todo`. The two packages conflict.
+Both install the models and tray icon under `/usr/lib/BongoCat Todo/assets`,
+where Tauri looks for resources using the product name.
 
 ### Homebrew Cask
 
@@ -69,5 +74,15 @@ bash -n packaging/aur/bongo-cat-todo-bin/PKGBUILD
 brew style packaging/homebrew/bongo-cat-todo.rb
 ```
 
-Full AUR build verification (`makepkg -si`) requires an Arch environment and
-is expected to be done by the maintainer or in CI.
+On Arch, build each generated recipe with `makepkg` in a clean environment.
+Run the following from a checkout with the release's assets and license.
+The check requires `desktop-file-utils` and compares every model file with
+the source tree.
+
+```bash
+bash scripts/qa/check-aur-package.sh /path/to/package.pkg.tar.zst
+```
+
+Install each package and upgrade from the previous revision with `pacman -U`.
+Launch from the desktop entry, switch between all three built-in models and
+open the todo list from the tray. Check that existing todos survive the upgrade.

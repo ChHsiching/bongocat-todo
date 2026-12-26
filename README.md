@@ -67,8 +67,6 @@ brew install --cask bongo-cat-todo
 
 ### Arch / Manjaro（AUR）
 
-> ⚠️ AUR 目前因平台安全锁定暂不可用，恢复后即可使用。
-
 ```bash
 yay -S bongo-cat-todo-bin
 ```

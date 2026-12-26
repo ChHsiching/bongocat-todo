@@ -7,6 +7,7 @@ batch, much cheaper than re-downloading every asset here).
 
 Reads env vars (each is a 64-char lowercase hex sha256):
   SHA_TARBALL      - source tarball (codeload .../v<ver>.tar.gz)
+  SHA_LICENSE      - LICENSE from that source tarball
   SHA_DEB_AMD64    - BongoCat.Todo_<ver>_amd64.deb
   SHA_DEB_ARM64    - BongoCat.Todo_<ver>_arm64.deb
   SHA_DMG_AARCH64  - BongoCat.Todo_<ver>_aarch64.dmg
@@ -40,23 +41,22 @@ def require_sha(env_key: str) -> str:
     return val
 
 
-def set_version(text: str, version: str) -> str:
-    return re.sub(r"^pkgver=.*$", f"pkgver={version}", text, flags=re.M)
-
-
-def rewrite_source_pkgbuild(text: str, version: str, tarball_sha: str) -> str:
-    text = set_version(text, version)
+def rewrite_pkgbuild(text: str, version: str, source_sha: str) -> str:
+    # A packaging-only revision belongs to the version in the template.
+    if f"pkgver={version}" not in text.splitlines():
+        text = re.sub(r"^pkgver=.*$", f"pkgver={version}", text, flags=re.M)
+        text = re.sub(r"^pkgrel=.*$", "pkgrel=1", text, flags=re.M)
     return re.sub(
         r"(sha256sums=\(')[0-9a-f]{64}('\))",
-        rf"\g<1>{tarball_sha}\g<2>",
+        rf"\g<1>{source_sha}\g<2>",
         text,
     )
 
 
 def rewrite_bin_pkgbuild(
-    text: str, version: str, amd64_sha: str, arm64_sha: str
+    text: str, version: str, license_sha: str, amd64_sha: str, arm64_sha: str
 ) -> str:
-    text = set_version(text, version)
+    text = rewrite_pkgbuild(text, version, license_sha)
     text = re.sub(
         r"(sha256sums_x86_64=\(')[0-9a-f]{64}('\))",
         rf"\g<1>{amd64_sha}\g<2>",
@@ -117,7 +117,7 @@ def main() -> int:
     x64_sha = require_sha("SHA_DMG_X64")
 
     if args.source_pkgbuild:
-        txt = rewrite_source_pkgbuild(
+        txt = rewrite_pkgbuild(
             args.source_pkgbuild.read_text(encoding="utf-8"), ver, tarball_sha
         )
         args.source_pkgbuild.write_text(txt, encoding="utf-8")
@@ -126,6 +126,7 @@ def main() -> int:
         txt = rewrite_bin_pkgbuild(
             args.bin_pkgbuild.read_text(encoding="utf-8"),
             ver,
+            require_sha("SHA_LICENSE"),
             amd64_sha,
             arm64_sha,
         )
