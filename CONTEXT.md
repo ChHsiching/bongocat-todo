@@ -12,16 +12,16 @@ This file is the single-context glossary and decision snapshot for the `bongocat
 
 | Platform | Channel | Package name | Status |
 |------|------|------|------|
-| **macOS** | Homebrew Cask | `ChHsiching/tap/bongo-cat-todo` | Planned |
-| **Arch/Manjaro** | AUR | `bongo-cat-todo-bin` | Planned |
+| **macOS** | Homebrew Cask | `ChHsiching/tap/bongo-cat-todo` | ✅ Available |
+| **Arch/Manjaro** | AUR | `bongo-cat-todo` (source) or `bongo-cat-todo-bin` (prebuilt) | ✅ Available |
 | **Windows** | GitHub Release (exe) | — | ✅ Available |
 | **Debian/Ubuntu/Mint** | GitHub Release (deb) | — | ✅ Available (install via `dpkg -i`) |
 | **Fedora/RHEL** | GitHub Release (rpm) | — | ✅ Available (install via `rpm -i`) |
 | **Linux (generic)** | GitHub Release (AppImage) | — | ✅ Available |
 
-- The fork's package names are `bongo-cat-todo` (Homebrew Cask) / `bongo-cat-todo-bin` (AUR), distinct from upstream's `bongo-cat`.
+- The fork's packages are separate from upstream's `bongo-cat`.
 - Homebrew tap repository: `ChHsiching/homebrew-tap` (Casks/bongo-cat-todo.rb; a GUI app uses a Cask, not a Formula).
-- release.yml auto-updates the Homebrew Cask + AUR PKGBUILD after each release (CI automation, to be implemented).
+- `update-packaging.yml` publishes the Homebrew Cask and both AUR recipes. See [packaging](packaging/README.md) for packaging-only revisions.
 - No PPA/COPR for now (high maintenance cost; manual `.deb`/`.rpm` install is sufficient).
 
 ## Glossary (Ubiquitous Language)

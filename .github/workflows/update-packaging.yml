@@ -20,17 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
-      - name: Resolve release tag
-        id: tag
-        run: |
-          if [ -n "${{ inputs.tag }}" ]; then
-            echo "name=${{ inputs.tag }}" >> $GITHUB_OUTPUT
-          else
-            # release.published payload: github.event.release.tag_name
-            echo "name=${{ github.event.release.tag_name }}" >> $GITHUB_OUTPUT
-          fi
-
       - name: Checkout this repo
         uses: actions/checkout@v4
 
@@ -43,7 +34,6 @@ jobs:
         id: sha
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.tag.outputs.name }}
         run: |
           set -euo pipefail
           # One API call to list assets, then a jq -> env file. The GitHub
@@ -56,8 +46,11 @@ jobs:
 
           # Source tarball SHA via codeload (fast HEAD-less GET; ~few MB).
           TARBALL_URL="https://codeload.github.com/${REPO}/tar.gz/refs/tags/${TAG}"
-          TARBALL_SHA="$(curl -fsSL "$TARBALL_URL" | sha256sum | awk '{print $1}')"
+          curl -fsSL "$TARBALL_URL" -o "$RUNNER_TEMP/source.tar.gz"
+          TARBALL_SHA="$(sha256sum "$RUNNER_TEMP/source.tar.gz" | awk '{print $1}')"
+          LICENSE_SHA="$(tar -xOf "$RUNNER_TEMP/source.tar.gz" "bongocat-todo-$VERSION/LICENSE" | sha256sum | awk '{print $1}')"
           echo "SHA_TARBALL=$TARBALL_SHA" >> "$GITHUB_ENV"
+          echo "SHA_LICENSE=$LICENSE_SHA" >> "$GITHUB_ENV"
           echo "  tarball: $TARBALL_SHA"
 
           # Release assets via the API (single call, includes digests).
@@ -81,7 +74,7 @@ jobs:
             "SHA_DMG_AARCH64=$SHA_DMG_AARCH64" \
             "SHA_DMG_X64=$SHA_DMG_X64"; do
             k="${kv%%=*}"; v="${kv#*=}"
-            if ! echo "$v" | grep -Eq '^[0-9a-f]{64}$'; then
+            if [[ ! "$v" =~ ^[0-9a-f]{64}$ ]]; then
               echo "::error::missing digest for $k (got '$v'). Did the asset upload complete?"
               exit 1
             fi
@@ -108,7 +101,6 @@ jobs:
       - name: Publish Homebrew Cask
         env:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-          TAG: ${{ steps.tag.outputs.name }}
         run: |
           set -euo pipefail
           if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
@@ -138,7 +130,6 @@ jobs:
       - name: Publish AUR packages
         env:
           AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-          TAG: ${{ steps.tag.outputs.name }}
         run: |
           set -euo pipefail
           if [ -z "$AUR_SSH_PRIVATE_KEY" ]; then
